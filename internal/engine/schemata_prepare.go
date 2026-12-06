@@ -115,7 +115,7 @@ func (m *MutantExecutorDealer) Prepare(ctx context.Context, mutants []mutator.Mu
 	m.schemata = set
 	total := runnable(mutants)
 	log.Infof("Mutant schemata ready in %s: %d mutants to run from test binaries, %d not viable, %d to test with go test\n",
-		time.Since(start).Round(time.Millisecond), len(set.ready), len(set.decided), total-len(set.ready)-len(set.decided))
+		time.Since(start).Round(time.Millisecond), len(set.ready), len(set.decided), total-len(set.ready)-len(set.decided)) //nomutant:arithmetic-base only what is logged
 
 	return set.order(mutants)
 }
@@ -195,7 +195,7 @@ func (p *schemataPreparer) prepare(ctx context.Context, mutants []mutator.Mutato
 		if !ok || !schemataEligibleStatus(mut.Status()) {
 			continue
 		}
-		if err := p.add(tm); err != nil && (os.Getenv("MUTIE_SCHEMATA_DEBUG") != "" || !errors.Is(err, errIneligible)) {
+		if err := p.add(tm); err != nil && (os.Getenv("MUTIE_SCHEMATA_DEBUG") != "" || !errors.Is(err, errIneligible)) { //nomutant:conditionals-negation only what is logged
 			log.Infof("mutant schemata: %v\n", err)
 		}
 	}
@@ -294,7 +294,7 @@ func (p *schemataPreparer) prepare(ctx context.Context, mutants []mutator.Mutato
 // phases returns a function that logs, when MUTIE_SCHEMATA_DEBUG is set,
 // how long the phase it names took.
 func (p *schemataPreparer) phases() func(string) {
-	debug := os.Getenv("MUTIE_SCHEMATA_DEBUG") != ""
+	debug := os.Getenv("MUTIE_SCHEMATA_DEBUG") != "" //nomutant:conditionals-negation only what is logged
 	last := time.Now()
 
 	return func(name string) {
@@ -574,7 +574,7 @@ func (p *schemataPreparer) writeRendered(r rendered, kind string) (map[string]st
 	sort.Strings(paths)
 	for _, path := range paths {
 		sub := filepath.Join(dir, strconv.Itoa(i))
-		i++
+		i++ //nomutant:increment-decrement the directories stay distinct
 		if err := os.MkdirAll(sub, 0o700); err != nil {
 			return nil, "", err
 		}
@@ -844,7 +844,7 @@ func parseVetJSON(out []byte) (map[string][]vetDiagnostic, error) {
 // splitPosn splits "path:line:col".
 func splitPosn(posn string) (string, int, int, bool) {
 	i := strings.LastIndexByte(posn, ':')
-	if i < 0 {
+	if i < 0 { //nomutant:conditionals-boundary a position starting with a colon has no line either
 		return "", 0, 0, false
 	}
 	col, err := strconv.Atoi(posn[i+1:])
@@ -853,7 +853,7 @@ func splitPosn(posn string) (string, int, int, bool) {
 	}
 	rest := posn[:i]
 	j := strings.LastIndexByte(rest, ':')
-	if j < 0 {
+	if j < 0 { //nomutant:conditionals-boundary go vet positions always carry a path
 		return "", 0, 0, false
 	}
 	line, err := strconv.Atoi(rest[j+1:])
@@ -881,7 +881,7 @@ func (p *schemataPreparer) selection(sm *schemataMutant) testRun {
 func (p *schemataPreparer) build(ctx context.Context, overlay string, pkgs []string, variant string) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	slots := make(chan struct{}, max(1, runtime.NumCPU()/2))
+	slots := make(chan struct{}, max(1, runtime.NumCPU()/2)) //nomutant:arithmetic-base only how many builds run at once
 	for i, ip := range pkgs {
 		bin := &schemataBinary{path: filepath.Join(p.workDir, "bin", strconv.Itoa(i)+variant+".test")}
 		p.bins[ip] = bin

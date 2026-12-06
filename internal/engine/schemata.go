@@ -177,7 +177,7 @@ func (sf *schemataFile) add(m *TokenMutator, off, id int) (*schemataMutant, erro
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", m.Position(), err)
 	}
-	if (len(fn.mutants)+1)*(fn.rbrace-fn.lbrace) > maxCopiedBytes {
+	if (len(fn.mutants)+1)*(fn.rbrace-fn.lbrace) > maxCopiedBytes { //nomutant:arithmetic-base,conditionals-boundary the bound only picks schemata or go test, which give the same verdicts
 		return nil, fmt.Errorf("%s: the copies of the body would pass %d bytes: %w", m.Position(), maxCopiedBytes, errIneligible)
 	}
 	sm := &schemataMutant{mut: m, fn: fn, id: id, off: off, oldTok: oldTok, newTok: newTok, inLoopControl: sf.inLoopControl(fd.body, off)}
@@ -199,7 +199,7 @@ type funcBody struct {
 func (sf *schemataFile) enclosingFunc(off int) *funcBody {
 	base := sf.fset.File(sf.ast.Pos()).Base()
 	inside := func(b *ast.BlockStmt) bool {
-		return b != nil && off > int(b.Lbrace)-base && off < int(b.Rbrace)-base
+		return b != nil && off > int(b.Lbrace)-base && off < int(b.Rbrace)-base //nomutant:conditionals-boundary a mutated token is never at a brace
 	}
 	for _, d := range sf.ast.Decls {
 		if fd, ok := d.(*ast.FuncDecl); ok {
@@ -283,7 +283,7 @@ func (sf *schemataFile) funcFor(fd *funcBody) (*schemataFunc, error) {
 		return nil, fmt.Errorf("the body redeclares a parameter or result: %w", errIneligible)
 	}
 	var results string
-	if r := fd.typ.Results; r != nil && len(r.List) > 0 {
+	if r := fd.typ.Results; r != nil && len(r.List) > 0 { //nomutant:conditionals-boundary the parser gives no results a nil list, never an empty one
 		results = string(sf.src[int(r.Pos())-base : int(r.End())-base])
 	}
 	fn := &schemataFunc{
@@ -293,7 +293,7 @@ func (sf *schemataFile) funcFor(fd *funcBody) (*schemataFunc, error) {
 		labels:  labelIdents(fd.body),
 	}
 	sf.funcs = append(sf.funcs, fn)
-	sort.Slice(sf.funcs, func(i, j int) bool { return sf.funcs[i].lbrace < sf.funcs[j].lbrace })
+	sort.Slice(sf.funcs, func(i, j int) bool { return sf.funcs[i].lbrace < sf.funcs[j].lbrace }) //nomutant:conditionals-boundary no two bodies share a brace
 
 	return fn, nil
 }
@@ -502,7 +502,7 @@ func (sf *schemataFile) copiedBody(fn *schemataFunc, sm *schemataMutant, names s
 		off := int(l.Pos()) - base
 		edits = append(edits, edit{off: off, end: off + len(l.Name), text: l.Name + suffix})
 	}
-	sort.Slice(edits, func(i, j int) bool { return edits[i].off < edits[j].off })
+	sort.Slice(edits, func(i, j int) bool { return edits[i].off < edits[j].off }) //nomutant:conditionals-boundary no two edits share an offset
 
 	var b bytes.Buffer
 	cur := fn.lbrace + 1

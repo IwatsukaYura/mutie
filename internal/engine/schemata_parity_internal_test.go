@@ -292,8 +292,16 @@ func writeParityModule(t *testing.T) string {
 // parityMutants returns every mutant of calc.go, as the engine finds them.
 func parityMutants(t *testing.T) []*TokenMutator {
 	t.Helper()
+
+	return sourceMutants(t, parityCalc)
+}
+
+// sourceMutants returns every mutant of src, the calc.go of module
+// example.com/calc, as the engine finds them.
+func sourceMutants(t *testing.T, src string) []*TokenMutator {
+	t.Helper()
 	set := token.NewFileSet()
-	f, err := parser.ParseFile(set, "calc.go", parityCalc, parser.ParseComments)
+	f, err := parser.ParseFile(set, "calc.go", src, parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
 	}

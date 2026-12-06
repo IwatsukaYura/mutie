@@ -81,14 +81,14 @@ func (m *mutantExecutor) runSchemata(ready *schemataReady) mutator.Status {
 			continue
 		}
 		left := time.Until(deadline)
-		if left <= 0 {
+		if left <= 0 { //nomutant:conditionals-boundary a deadline met to the nanosecond
 			return mutator.TimedOut
 		}
 		status, detail := m.dealer.runBinary(context.Background(), bin, m.schemata.env, ready.sm.id, ready.run.tests, left)
 		if status == mutator.Lived {
 			continue
 		}
-		if status == mutator.Errored {
+		if status == mutator.Errored { //nomutant:conditionals-negation only decides what is logged
 			log.Errorf("test run for %s reached no verdict: %s\n", m.mutant.Position(), detail)
 		}
 
@@ -106,7 +106,7 @@ func (m *MutantExecutorDealer) runBinary(parent context.Context, bin *schemataBi
 
 	args := []string{
 		"-test.paniconexit0",
-		"-test.timeout=" + (2*time.Second + timeout).String(),
+		"-test.timeout=" + (2*time.Second + timeout).String(), //nomutant:arithmetic-base the context deadline ends the run first
 		"-test.count=1",
 		"-test.failfast",
 	}
@@ -137,7 +137,7 @@ func (m *MutantExecutorDealer) runBinary(parent context.Context, bin *schemataBi
 	}
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
-		if exitErr.ExitCode() < 0 {
+		if exitErr.ExitCode() < 0 { //nomutant:conditionals-boundary an exit status of 0 is no error
 			// go test reports a test binary ended by a signal with no verdict.
 			return mutator.Errored, fmt.Sprintf("the test binary was terminated: %v", exitErr)
 		}

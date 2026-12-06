@@ -1,0 +1,1 @@
+{"version":3,"import_path":"example.com/vm","build_id":"buildid-of-example_com_vm.test","tests":{"TestSizeAscending":{"vm/vm.go":[{"StartLine":4,"StartCol":29,"EndLine":6,"EndCol":15}]}}}

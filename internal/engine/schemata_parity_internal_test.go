@@ -40,7 +40,8 @@ import (
 // parityCalc exercises what a body copy must preserve: labels, named results,
 // defers, generics, methods, closures, a package-level function literal, the
 // positions runtime.Caller reports, mutants that do not compile or fail vet,
-// a mutant that never ends, and a body schemata cannot copy (Redecl).
+// a mutant that never ends, and a body schemata cannot copy (Redecl). No
+// mutant may allocate without end: on a CI runner that ends the runner.
 const parityCalc = `package calc
 
 import (
@@ -48,11 +49,11 @@ import (
 	"fmt"
 	"runtime"
 	"strconv"
-	"strings"
+	// No strings.Builder: a mutant must not allocate without end.
 )
 
-var squares = func() map[int]int {
-	m := make(map[int]int)
+var squares = func() [4]int {
+	var m [4]int
 	for i := 0; i < 4; i++ {
 		m[i] = i * i
 	}
@@ -82,9 +83,9 @@ func Clamp(x, lo, hi int) int {
 	return x
 }
 
-func Repeat(sb *strings.Builder, n int) {
+func Repeat(buf *[4]byte, n int) {
 	for i := 0; i < n; i++ {
-		sb.WriteString("x")
+		buf[i] = 'x'
 	}
 }
 
@@ -149,7 +150,6 @@ func Redecl(a int) (r int, err error) {
 const parityCalcTest = `package calc
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -178,10 +178,10 @@ func TestClamp(t *testing.T) {
 }
 
 func TestRepeat(t *testing.T) {
-	var sb strings.Builder
-	Repeat(&sb, 2)
-	if sb.String() != "xx" {
-		t.Fatal(sb.String())
+	var buf [4]byte
+	Repeat(&buf, 2)
+	if string(buf[:]) != "xx\x00\x00" {
+		t.Fatalf("%q", buf)
 	}
 }
 

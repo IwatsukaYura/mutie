@@ -400,6 +400,23 @@ TERM='dumb' /go/pkg/tool/vet -atomic -bool -printf $WORK/b123/vet.cfg
 		t.Errorf("got %v", got)
 	}
 
+	// On Windows, the go command quotes the arguments holding backslashes.
+	win := []byte(`cat >$WORK\b123\vet.cfg << 'EOF' # internal
+{
+	"ID": "example.com/a",
+	"VetxOnly": false
+}
+EOF
+"C:\\go\\pkg\\tool\\windows_amd64\\vet.exe" -atomic -bool "$WORK\\b123\\vet.cfg"
+`)
+	got, err = parseTestVetFlags(win)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"-atomic", "-bool"}) {
+		t.Errorf("windows: got %v", got)
+	}
+
 	if _, err := parseTestVetFlags([]byte("nothing\n")); err == nil {
 		t.Error("found flags in no vet command")
 	}

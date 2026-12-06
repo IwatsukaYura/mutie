@@ -33,12 +33,12 @@ import (
 	"github.com/hectane/go-acl"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/execution"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
-	"github.com/go-gremlins/gremlins/internal/report"
-	"github.com/go-gremlins/gremlins/internal/report/internal"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/report"
+	"github.com/IwatsukaYura/mutie/internal/report/internal"
 )
 
 var fakePosition = newPosition("aFolder/aFile.go", 3, 12)

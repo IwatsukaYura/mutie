@@ -23,7 +23,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
 )
 
 type cliCase struct {

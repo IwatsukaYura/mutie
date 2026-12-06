@@ -31,13 +31,13 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/diff"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/diff"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 const (
@@ -728,7 +728,7 @@ func TestSkipsFilesTheBuildExcludes(t *testing.T) {
 		"nested/otheros_" + otherOS + ".go": {Data: file},
 		"constrained_other.go":              constrained(otherOS),
 		"constrained_this.go":               constrained(runtime.GOOS),
-		"tagged.go":                         constrained("gremlinstag"),
+		"tagged.go":                         constrained("mutietag"),
 	}
 	mod := gomodule.GoModule{Name: "example.com", Root: ".", CallingDir: "."}
 
@@ -737,7 +737,7 @@ func TestSkipsFilesTheBuildExcludes(t *testing.T) {
 		want []string
 	}{
 		"no_tags":   {want: []string{"built.go", "constrained_this.go", "thisos_" + runtime.GOOS + ".go"}},
-		"with_tags": {tags: "other,gremlinstag", want: []string{"built.go", "constrained_this.go", "tagged.go", "thisos_" + runtime.GOOS + ".go"}},
+		"with_tags": {tags: "other,mutietag", want: []string{"built.go", "constrained_this.go", "tagged.go", "thisos_" + runtime.GOOS + ".go"}},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

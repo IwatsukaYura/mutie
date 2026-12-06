@@ -22,7 +22,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 func TestDetectsModule(t *testing.T) {

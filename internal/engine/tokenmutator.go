@@ -26,7 +26,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // TokenMutator is a mutator.Mutator of a token.Token.

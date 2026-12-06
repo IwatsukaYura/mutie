@@ -22,7 +22,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // documentedMutations is the mutation table as docs/docs/usage/mutations/

@@ -32,11 +32,11 @@ import (
 	"testing"
 )
 
-// TestUnleashEndToEnd builds the gremlins binary and runs it on the fixture
+// TestUnleashEndToEnd builds the mutie binary and runs it on the fixture
 // modules in testdata, checking every mutant's status and the exit code.
 func TestUnleashEndToEnd(t *testing.T) {
 	if testing.Short() {
-		t.Skip("builds gremlins and runs it on fixture modules")
+		t.Skip("builds mutie and runs it on fixture modules")
 	}
 	t.Parallel()
 
@@ -117,7 +117,7 @@ func TestUnleashEndToEnd(t *testing.T) {
 			if pkg == "" {
 				pkg = "."
 			}
-			cmd := exec.Command(gremlinsBin, append(args, pkg)...) //nolint:gosec // the binary this test built
+			cmd := exec.Command(mutieBin, append(args, pkg)...) //nolint:gosec // the binary this test built
 			cmd.Dir = mod
 			var log bytes.Buffer
 			cmd.Stdout = &log
@@ -128,7 +128,7 @@ func TestUnleashEndToEnd(t *testing.T) {
 			if exitErr := (*exec.ExitError)(nil); errors.As(err, &exitErr) {
 				exit = exitErr.ExitCode()
 			} else if err != nil {
-				t.Fatalf("running gremlins: %v", err)
+				t.Fatalf("running mutie: %v", err)
 			}
 			if exit != tc.wantExit {
 				t.Errorf("exit code %d, want %d\n%s", exit, tc.wantExit, log.String())
@@ -146,8 +146,8 @@ func TestUnleashEndToEnd(t *testing.T) {
 	}
 }
 
-// gremlinsBin is the binary TestMain builds, empty under -short.
-var gremlinsBin string
+// mutieBin is the binary TestMain builds, empty under -short.
+var mutieBin string
 
 func TestMain(m *testing.M) {
 	flag.Parse()
@@ -158,20 +158,20 @@ func runTests(m *testing.M) int {
 	if testing.Short() {
 		return m.Run()
 	}
-	dir, err := os.MkdirTemp("", "gremlins-e2e-")
+	dir, err := os.MkdirTemp("", "mutie-e2e-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 
 		return 1
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	gremlinsBin = filepath.Join(dir, "gremlins")
+	mutieBin = filepath.Join(dir, "mutie")
 	if runtime.GOOS == "windows" {
-		gremlinsBin += ".exe"
+		mutieBin += ".exe"
 	}
 	//nolint:gosec // builds into the test's own temporary directory
-	if out, err := exec.Command("go", "build", "-buildvcs=false", "-o", gremlinsBin, ".").CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "building gremlins: %v\n%s", err, out)
+	if out, err := exec.Command("go", "build", "-buildvcs=false", "-o", mutieBin, ".").CombinedOutput(); err != nil {
+		fmt.Fprintf(os.Stderr, "building mutie: %v\n%s", err, out)
 
 		return 1
 	}
@@ -181,7 +181,7 @@ func runTests(m *testing.M) int {
 
 // copyFixture copies a fixture module to a temporary directory, so runs do not
 // share a module and nothing is written into the repository. Fixture sources
-// end in _go, so that gremlins does not mutate them when it runs on itself.
+// end in _go, so that mutie does not mutate them when it runs on itself.
 func copyFixture(t *testing.T, name string) string {
 	t.Helper()
 	src := filepath.Join("testdata", name)
@@ -248,7 +248,7 @@ func mutantStatuses(t *testing.T, path string) []string {
 	return got
 }
 
-// assertSameTree fails if gremlins left any file of the module changed,
+// assertSameTree fails if mutie left any file of the module changed,
 // added or removed.
 func assertSameTree(t *testing.T, want, got string) {
 	t.Helper()
@@ -276,14 +276,14 @@ func assertSameTree(t *testing.T, want, got string) {
 	wantFiles, gotFiles := read(want), read(got)
 	for name, data := range gotFiles {
 		if w, ok := wantFiles[name]; !ok {
-			t.Errorf("gremlins left %s in the module", name)
+			t.Errorf("mutie left %s in the module", name)
 		} else if w != data {
-			t.Errorf("gremlins left %s changed", name)
+			t.Errorf("mutie left %s changed", name)
 		}
 	}
 	for name := range wantFiles {
 		if _, ok := gotFiles[name]; !ok {
-			t.Errorf("gremlins removed %s from the module", name)
+			t.Errorf("mutie removed %s from the module", name)
 		}
 	}
 }

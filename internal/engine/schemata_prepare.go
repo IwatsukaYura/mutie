@@ -36,8 +36,8 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // The go subcommands schemata runs.
@@ -88,7 +88,7 @@ type schemataPreparer struct {
 	bins     map[string]*schemataBinary
 	dealer   *MutantExecutorDealer
 	rootDir  string // absolute module root
-	callDir  string // absolute directory gremlins runs in
+	callDir  string // absolute directory mutie runs in
 	workDir  string
 	goroot   string
 	vetFlags []string
@@ -195,7 +195,7 @@ func (p *schemataPreparer) prepare(ctx context.Context, mutants []mutator.Mutato
 		if !ok || !schemataEligibleStatus(mut.Status()) {
 			continue
 		}
-		if err := p.add(tm); err != nil && (os.Getenv("GREMLINS_SCHEMATA_DEBUG") != "" || !errors.Is(err, errIneligible)) {
+		if err := p.add(tm); err != nil && (os.Getenv("MUTIE_SCHEMATA_DEBUG") != "" || !errors.Is(err, errIneligible)) {
 			log.Infof("mutant schemata: %v\n", err)
 		}
 	}
@@ -291,10 +291,10 @@ func (p *schemataPreparer) prepare(ctx context.Context, mutants []mutator.Mutato
 	return set
 }
 
-// phases returns a function that logs, when GREMLINS_SCHEMATA_DEBUG is set,
+// phases returns a function that logs, when MUTIE_SCHEMATA_DEBUG is set,
 // how long the phase it names took.
 func (p *schemataPreparer) phases() func(string) {
-	debug := os.Getenv("GREMLINS_SCHEMATA_DEBUG") != ""
+	debug := os.Getenv("MUTIE_SCHEMATA_DEBUG") != ""
 	last := time.Now()
 
 	return func(name string) {
@@ -494,7 +494,7 @@ func (p *schemataPreparer) render(active func(*schemataMutant) bool, lineDirecti
 		if !hasCopies {
 			continue
 		}
-		gen := filepath.Join(pkg.dir, "zz_gremlins_schemata_"+pkg.names.active+".go")
+		gen := filepath.Join(pkg.dir, "zz_mutie_schemata_"+pkg.names.active+".go")
 		r.content[gen] = schemataSource(pkg.name, pkg.names)
 		r.pkgOf[gen] = pkg
 	}
@@ -919,7 +919,7 @@ func (p *schemataPreparer) verify(ctx context.Context, pkgs []string) []string {
 			}
 			bin.err = err
 			msg := err.Error()
-			if os.Getenv("GREMLINS_SCHEMATA_DEBUG") == "" {
+			if os.Getenv("MUTIE_SCHEMATA_DEBUG") == "" {
 				msg, _, _ = strings.Cut(msg, "\n")
 			}
 			log.Infof("mutant schemata: not using the tests of %s: %s\n", ip, msg)
@@ -947,8 +947,8 @@ func (p *schemataPreparer) verifyOne(ctx context.Context, bin *schemataBinary, e
 	return nil
 }
 
-// env is the environment go test gives a test binary: gremlins' own, with
-// GOTMPDIR as gremlins sets it for go test and GOROOT/bin first in PATH.
+// env is the environment go test gives a test binary: mutie' own, with
+// GOTMPDIR as mutie sets it for go test and GOROOT/bin first in PATH.
 func (p *schemataPreparer) env() []string {
 	env := append([]string(nil), os.Environ()...)
 	env = append(env, "GOTMPDIR="+p.dealer.wdDealer.WorkDir())

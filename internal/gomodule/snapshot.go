@@ -33,7 +33,7 @@ type entry struct {
 	size int64
 }
 
-// toolNames are entries that tools other than tests write to while gremlins
+// toolNames are entries that tools other than tests write to while mutie
 // runs. They are matched by exact name: a broader rule, such as every name
 // starting with a dot, would hide a test writing into a folder like .cache.
 var toolNames = []string{

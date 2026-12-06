@@ -27,11 +27,11 @@ import (
 	"github.com/fatih/color"
 	"github.com/hako/durafmt"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/execution"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
-	"github.com/go-gremlins/gremlins/internal/report/internal"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/report/internal"
 )
 
 var (
@@ -174,7 +174,7 @@ func (r *reportStatus) reportFindings() error {
 		r.fullRunReport()
 	}
 	if r.baselineUnverified {
-		log.Infoln("Baseline: not verified, the reused coverage profile has no Gremlins fingerprint")
+		log.Infoln("Baseline: not verified, the reused coverage profile has no Mutie fingerprint")
 	}
 
 	return r.fileReport()
@@ -309,7 +309,7 @@ func (r *reportStatus) count(st mutator.Status) int {
 }
 
 // Do generates the report of the Results received.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in mutie to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 func Do(results Results) error {
@@ -336,7 +336,7 @@ func Do(results Results) error {
 
 // Mutant logs a mutator.Mutator.
 // It reports the mutant.Status, the mutator.Type and its position.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in mutie to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 func Mutant(m mutator.Mutator) {
@@ -385,7 +385,7 @@ func reportTestsRun(m mutator.Mutator) {
 }
 
 // MutantDiff logs the unified diff between the original and mutated code snippets.
-// This function uses the log package in gremlins to write to the
+// This function uses the log package in mutie to write to the
 // chosen io.Writer, so it is necessary to call log.Init before
 // the report generation.
 func MutantDiff(m mutator.Mutator) {

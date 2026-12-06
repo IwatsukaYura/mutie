@@ -28,16 +28,16 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/engine/workerpool"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/engine/workerpool"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // wantTimeout is the -timeout go is given: the mutant's own bound plus the two
-// seconds that keep go's timeout from firing before Gremlins' own.
+// seconds that keep go's timeout from firing before Mutie' own.
 var wantTimeout = (2*time.Second + expectedTimeout*engine.DefaultTimeoutCoefficient).String()
 
 type selectorStub struct {

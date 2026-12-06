@@ -20,7 +20,7 @@ import (
 	"go/token"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
 )
 
 func TestIsCovered(t *testing.T) {

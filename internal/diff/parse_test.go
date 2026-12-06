@@ -14,9 +14,9 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 func TestNewWithCmd(t *testing.T) {

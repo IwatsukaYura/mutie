@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
 )
 
 // Rules represents a collection of regex patterns for file exclusion.
@@ -18,7 +18,7 @@ func New() (Rules, error) {
 	var rules Rules
 
 	// TODO: modify and use configuration package
-	// NOTE: configuration.Get can't type cast to []string a value from .gremlins file, because viper.Get(k) returns []interface{}
+	// NOTE: configuration.Get can't type cast to []string a value from .mutie file, because viper.Get(k) returns []interface{}
 	flagValues := viper.GetStringSlice(configuration.UnleashExcludeFiles)
 
 	for i, s := range flagValues {

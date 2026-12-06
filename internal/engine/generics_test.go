@@ -20,9 +20,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // TestGenericUnionConstraintsAreNotMutated pins #252: a `|` that unions types in a constraint is

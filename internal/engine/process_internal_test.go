@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-const processTreeEnv = "GREMLINS_PROCESS_TREE"
+const processTreeEnv = "MUTIE_PROCESS_TREE"
 
 // TestProcessTreeHelper is not a test: started with processTreeEnv set, the
 // test binary plays a part in a process tree. A "parent" starts a "child" and

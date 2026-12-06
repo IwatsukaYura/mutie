@@ -27,11 +27,11 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// GoModule represents the current execution context in Gremlins.
+// GoModule represents the current execution context in Mutie.
 //
-//	Name is the module name of the Go module being tested by Gremlins.
+//	Name is the module name of the Go module being tested by Mutie.
 //	Root is the root folder of the Go module.
-//	CallingDir is the folder in which Gremlins is running.
+//	CallingDir is the folder in which Mutie is running.
 //	Targets are the directories under CallingDir the run covers; none means all of it.
 type GoModule struct {
 	Name       string
@@ -173,7 +173,7 @@ func (m GoModule) Reaches(dir string) bool {
 // directory named "...": the fs.FS walk found no files, so no mutants were
 // generated, so the run reported "No results to report." and exited 0. A gate
 // that examines nothing and passes is the failure mode worth naming here —
-// measured before this change, `gremlins unleash ./...` from a module root did
+// measured before this change, `mutie unleash ./...` from a module root did
 // exactly that, while `./pkg/...` became "./pkg/.../..." and at least failed
 // loudly in the coverage gather.
 func sanitizeCallingDir(dir string) string {

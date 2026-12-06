@@ -23,7 +23,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // maxSuggestionDistance bounds how far a known key may be from a misspelled
@@ -33,7 +33,7 @@ const maxSuggestionDistance = 3
 // knownKeys returns every key a config file may set, leaves only.
 func knownKeys() []string {
 	keys := []string{
-		GremlinsSilentKey,
+		MutieSilentKey,
 		UnleashDryRunKey,
 		UnleashOutputStatusesKey,
 		UnleashOutputKey,

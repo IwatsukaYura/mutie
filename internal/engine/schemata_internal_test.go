@@ -28,7 +28,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // schemataFixture writes src as a.go in a new directory, loads it for schemata
@@ -304,7 +304,7 @@ func TestSchemataRefusesFilesWithLineDirectivesOrCgo(t *testing.T) {
 
 func TestNewSchemataNamesAvoidsTheNamesInUse(t *testing.T) {
 	dir := t.TempDir()
-	src := "package a\n\nvar _gremlinsSchemata = 1\nvar _gremlinsSchemata0 = 2\n"
+	src := "package a\n\nvar _mutieSchemata = 1\nvar _mutieSchemata0 = 2\n"
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ func TestNewSchemataNamesAvoidsTheNamesInUse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got.active != "_gremlinsSchemata1" {
+	if got.active != "_mutieSchemata1" {
 		t.Errorf("got %q", got.active)
 	}
 }

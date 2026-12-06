@@ -20,11 +20,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/diff"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/diff"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // fullyCovered builds a coverage profile that marks every line in the

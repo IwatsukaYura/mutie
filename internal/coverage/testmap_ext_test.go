@@ -30,10 +30,10 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 // The fixture is the shape that makes cross-package selection worth having: the
@@ -46,18 +46,18 @@ const (
 
 // pkgDirsEnv carries the fixture's package directories, which must exist, to
 // the helper process that fakes `go list`.
-const pkgDirsEnv = "GREMLINS_TEST_PKG_ROOT"
+const pkgDirsEnv = "MUTIE_TEST_PKG_ROOT"
 
 // buildIDsEnv lets a test decide what `go tool buildid` reports for each
 // package, which is how it controls whether the cache hits.
-const buildIDsEnv = "GREMLINS_TEST_BUILD_IDS"
+const buildIDsEnv = "MUTIE_TEST_BUILD_IDS"
 
 // invocationLogEnv names a file the helper logs its commands to, which tells a
 // cache hit from a rebuild.
-const invocationLogEnv = "GREMLINS_TEST_INVOCATION_LOG"
+const invocationLogEnv = "MUTIE_TEST_INVOCATION_LOG"
 
 // listOnlyEnv narrows the faked `go list` to one package, as a scoped run sees it.
-const listOnlyEnv = "GREMLINS_TEST_LIST_ONLY"
+const listOnlyEnv = "MUTIE_TEST_LIST_ONLY"
 
 // concurrencyDirEnv names a directory each test run marks itself running in for
 // a moment, appending to <dir>/peaks how many runs it saw at once. failOnceEnv
@@ -65,10 +65,10 @@ const listOnlyEnv = "GREMLINS_TEST_LIST_ONLY"
 // resource with the tests beside it might, and whose later runs pass.
 // extraTestEnv adds a third test to the root package.
 const (
-	concurrencyDirEnv = "GREMLINS_TEST_CONCURRENCY_DIR"
-	failOnceEnv       = "GREMLINS_TEST_FAIL_ONCE"
-	skipOnceEnv       = "GREMLINS_TEST_SKIP_ONCE"
-	extraTestEnv      = "GREMLINS_TEST_EXTRA_TEST"
+	concurrencyDirEnv = "MUTIE_TEST_CONCURRENCY_DIR"
+	failOnceEnv       = "MUTIE_TEST_FAIL_ONCE"
+	skipOnceEnv       = "MUTIE_TEST_SKIP_ONCE"
+	extraTestEnv      = "MUTIE_TEST_EXTRA_TEST"
 )
 
 func fixtureRoot(t *testing.T) string {
@@ -386,7 +386,7 @@ type fault struct {
 	noProfileTest   string
 	uncompilablePkg string
 	unlistablePkg   string
-	// noWorkDir removes Gremlins' work dir once the tests are listed.
+	// noWorkDir removes Mutie' work dir once the tests are listed.
 	noWorkDir    bool
 	requiredTags string
 	noBuildID    bool

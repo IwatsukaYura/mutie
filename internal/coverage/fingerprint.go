@@ -41,7 +41,7 @@ type fingerprint struct {
 }
 
 func fingerprintPath(profile string) string {
-	return profile + ".gremlins.json"
+	return profile + ".mutie.json"
 }
 
 // currentFingerprint is the fingerprint a coverage run on this tree, with

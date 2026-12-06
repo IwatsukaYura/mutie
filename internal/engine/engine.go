@@ -34,15 +34,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/diff"
-	"github.com/go-gremlins/gremlins/internal/engine/workerpool"
-	"github.com/go-gremlins/gremlins/internal/exclusion"
-	"github.com/go-gremlins/gremlins/internal/mutator"
-	"github.com/go-gremlins/gremlins/internal/report"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/diff"
+	"github.com/IwatsukaYura/mutie/internal/engine/workerpool"
+	"github.com/IwatsukaYura/mutie/internal/exclusion"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/report"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 // Engine is the "engine" that performs the mutation testing.

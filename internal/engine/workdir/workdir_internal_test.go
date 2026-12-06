@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 // TestCleanLogsWhatItCannotRemove gives Clean a path no OS can remove. It is

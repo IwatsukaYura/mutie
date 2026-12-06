@@ -29,8 +29,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 func TestTokenMutator_Apply_SetsSnippets(t *testing.T) {

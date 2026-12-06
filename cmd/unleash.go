@@ -33,19 +33,19 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/go-gremlins/gremlins/cmd/internal/flags"
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/deps"
-	"github.com/go-gremlins/gremlins/internal/diff"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/engine/workdir"
-	"github.com/go-gremlins/gremlins/internal/exclusion"
-	"github.com/go-gremlins/gremlins/internal/execution"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
-	"github.com/go-gremlins/gremlins/internal/report"
+	"github.com/IwatsukaYura/mutie/cmd/internal/flags"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/deps"
+	"github.com/IwatsukaYura/mutie/internal/diff"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/engine/workdir"
+	"github.com/IwatsukaYura/mutie/internal/exclusion"
+	"github.com/IwatsukaYura/mutie/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/report"
 )
 
 type unleashCmd struct {
@@ -89,7 +89,7 @@ func newUnleashCmd(ctx context.Context) (*unleashCmd, error) {
 		Use:     fmt.Sprintf("%s [path...]", commandName),
 		Aliases: []string{"run", "r"},
 		Args:    cobra.ArbitraryArgs,
-		Short:   "Unleash the gremlins",
+		Short:   "Unleash the mutie",
 		Long:    longExplainer(),
 		RunE:    runUnleash(ctx),
 	}
@@ -103,7 +103,7 @@ func newUnleashCmd(ctx context.Context) (*unleashCmd, error) {
 
 func longExplainer() string {
 	return heredoc.Doc(`
-		Unleashes the gremlins and performs mutation testing on a Go module. It works by
+		Unleashes the mutie and performs mutation testing on a Go module. It works by
 		first gathering the coverage of the test suite and then analysing the source
 		code to look for supported mutants.
 
@@ -116,7 +116,7 @@ func longExplainer() string {
 		In 'dry-run' mode, unleash only performs the analysis of the source code, but it
 		doesn't actually perform the test.
 
-		Thresholds are configurable quality gates that make gremlins exit with an error 
+		Thresholds are configurable quality gates that make mutie exit with an error 
 		if those values are not met. Efficacy is the percent of KILLED mutants over
 		the total KILLED and LIVED mutants. Mutant coverage is the percent of total
 		KILLED + LIVED mutants, over the total mutants.
@@ -159,7 +159,7 @@ func runUnleash(ctx context.Context) func(cmd *cobra.Command, args []string) err
 			return err
 		}
 
-		workDir, err := os.MkdirTemp(os.TempDir(), "gremlins-")
+		workDir, err := os.MkdirTemp(os.TempDir(), "mutie-")
 		if err != nil {
 			return fmt.Errorf("impossible to create the workdir: %w", err)
 		}
@@ -469,13 +469,13 @@ func setFlagsOnCmd(cmd *cobra.Command) error {
 		{Name: paramOutputDiffStatuses, CfgKey: configuration.UnleashOutputDiffStatusesKey, DefaultV: "", Usage: "print diff for mutants with these statuses, allowed values - 'lk'"},
 		{Name: paramBuildTags, CfgKey: configuration.UnleashTagsKey, Shorthand: "t", DefaultV: "", Usage: "a comma-separated list of build tags"},
 		{Name: paramCoverPackages, CfgKey: configuration.UnleashCoverPkgKey, DefaultV: "", Usage: "a comma-separated list of package patterns"},
-		{Name: paramCoverageProfile, CfgKey: configuration.UnleashCoverageProfileKey, DefaultV: "", Usage: "reuse a pre-computed coverage profile instead of gathering coverage (requires --coverage-elapsed unless Gremlins saved it)"},
-		{Name: paramCoverageElapsed, CfgKey: configuration.UnleashCoverageElapsedKey, DefaultV: "", Usage: "how long the test run that produced --coverage-profile took, e.g. '2m42s'; read from the profile's fingerprint when Gremlins saved it"},
+		{Name: paramCoverageProfile, CfgKey: configuration.UnleashCoverageProfileKey, DefaultV: "", Usage: "reuse a pre-computed coverage profile instead of gathering coverage (requires --coverage-elapsed unless Mutie saved it)"},
+		{Name: paramCoverageElapsed, CfgKey: configuration.UnleashCoverageElapsedKey, DefaultV: "", Usage: "how long the test run that produced --coverage-profile took, e.g. '2m42s'; read from the profile's fingerprint when Mutie saved it"},
 		{Name: paramCoverageProfileOut, CfgKey: configuration.UnleashCoverageProfileOutKey, DefaultV: "", Usage: "save the coverage profile of a green run here, with a fingerprint of the tree, for a later --coverage-profile"},
 		{Name: paramDiff, CfgKey: configuration.UnleashDiffRef, Shorthand: "D", DefaultV: "", Usage: "diff branch or commit"},
 		{Name: paramOutput, CfgKey: configuration.UnleashOutputKey, Shorthand: "o", DefaultV: "", Usage: "set the output file for machine readable results"},
-		{Name: paramIntegrationMode, CfgKey: configuration.UnleashIntegrationMode, Shorthand: "i", DefaultV: false, Usage: "makes Gremlins run the complete test suite for each mutation"},
-		{Name: paramExcludeFiles, CfgKey: configuration.UnleashExcludeFiles, Shorthand: "E", DefaultV: []string{}, Usage: "exclude files from Gremlins run by filepath regexp"},
+		{Name: paramIntegrationMode, CfgKey: configuration.UnleashIntegrationMode, Shorthand: "i", DefaultV: false, Usage: "makes Mutie run the complete test suite for each mutation"},
+		{Name: paramExcludeFiles, CfgKey: configuration.UnleashExcludeFiles, Shorthand: "E", DefaultV: []string{}, Usage: "exclude files from Mutie run by filepath regexp"},
 		{Name: paramThresholdEfficacy, CfgKey: configuration.UnleashThresholdEfficacyKey, DefaultV: float64(0), Usage: "threshold for code-efficacy percent"},
 		{Name: paramThresholdMCoverage, CfgKey: configuration.UnleashThresholdMCoverageKey, DefaultV: float64(0), Usage: "threshold for mutant-coverage percent"},
 		{Name: paramWorkers, CfgKey: configuration.UnleashWorkersKey, DefaultV: 0, Usage: "the number of workers to use in mutation testing"},

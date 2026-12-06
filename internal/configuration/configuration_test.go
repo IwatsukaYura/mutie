@@ -29,7 +29,7 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 func TestGetFromBoundPFlag(t *testing.T) {
@@ -152,7 +152,7 @@ func TestConfiguration(t *testing.T) {
 	}{
 		{
 			name:        "from single file",
-			configPaths: []string{"testdata/config1/.gremlins.yaml"},
+			configPaths: []string{"testdata/config1/.mutie.yaml"},
 			wantedConfig: map[string]interface{}{
 				"unleash.dry-run": true,
 				"unleash.tags":    "tag1,tag2,tag3",
@@ -186,8 +186,8 @@ func TestConfiguration(t *testing.T) {
 		{
 			name: "from env",
 			envEntries: []envEntry{
-				{name: "GREMLINS_UNLEASH_DRY_RUN", value: "true"},
-				{name: "GREMLINS_UNLEASH_TAGS", value: "tag1,tag2,tag3"},
+				{name: "MUTIE_UNLEASH_DRY_RUN", value: "true"},
+				{name: "MUTIE_UNLEASH_TAGS", value: "tag1,tag2,tag3"},
 			},
 			wantedConfig: map[string]interface{}{
 				"unleash.dry-run": "true",
@@ -197,7 +197,7 @@ func TestConfiguration(t *testing.T) {
 		{
 			name: "from cfg override with env",
 			envEntries: []envEntry{
-				{name: "GREMLINS_UNLEASH_TAGS", value: "tag1env,tag2env,tag3env"},
+				{name: "MUTIE_UNLEASH_TAGS", value: "tag1env,tag2env,tag3env"},
 			},
 			configPaths: []string{"./testdata/config1"},
 			wantedConfig: map[string]interface{}{
@@ -248,13 +248,13 @@ func TestConfigPaths(t *testing.T) {
 
 		// First global
 		if runtime.GOOS != windowsOs {
-			want = append(want, "/etc/gremlins")
+			want = append(want, "/etc/mutie")
 		}
 
 		// Then $XDG_CONFIG_HOME and $HOME
 		want = append(want,
-			filepath.Join(home, ".config", "gremlins", "gremlins"),
-			filepath.Join(home, ".gremlins"),
+			filepath.Join(home, ".config", "mutie", "mutie"),
+			filepath.Join(home, ".mutie"),
 		)
 
 		// Then module root, then current folder
@@ -279,13 +279,13 @@ func TestConfigPaths(t *testing.T) {
 
 		// First global
 		if runtime.GOOS != windowsOs {
-			want = append(want, "/etc/gremlins")
+			want = append(want, "/etc/mutie")
 		}
 
 		// Then $XDG_CONFIG_HOME and $HOME, then current folder
 		want = append(want,
-			filepath.Join(home, ".config", "gremlins", "gremlins"),
-			filepath.Join(home, ".gremlins"),
+			filepath.Join(home, ".config", "mutie", "mutie"),
+			filepath.Join(home, ".mutie"),
 			".",
 		)
 
@@ -310,13 +310,13 @@ func TestConfigPaths(t *testing.T) {
 
 		// First global
 		if runtime.GOOS != windowsOs {
-			want = append(want, "/etc/gremlins")
+			want = append(want, "/etc/mutie")
 		}
 
 		// Then $XDG_CONFIG_HOME and $HOME
 		want = append(want,
-			filepath.Join(customPath, "gremlins", "gremlins"),
-			filepath.Join(home, ".gremlins"))
+			filepath.Join(customPath, "mutie", "mutie"),
+			filepath.Join(home, ".mutie"))
 
 		// Then Go module root, then current directory
 		moduleRoot, _ := os.Getwd()
@@ -411,9 +411,9 @@ func TestConfigurationUnknownKeys(t *testing.T) {
 	}{
 		{
 			name:         "explicit file with a typo",
-			configPaths:  []string{"testdata/unknownkey/.gremlins.yaml"},
+			configPaths:  []string{"testdata/unknownkey/.mutie.yaml"},
 			wantErr:      true,
-			wantContains: []string{"testdata/unknownkey/.gremlins.yaml", `"unleash.worker"`, `did you mean "unleash.workers"`},
+			wantContains: []string{"testdata/unknownkey/.mutie.yaml", `"unleash.worker"`, `did you mean "unleash.workers"`},
 		},
 		{
 			name:         "discovered file with a typo",
@@ -424,12 +424,12 @@ func TestConfigurationUnknownKeys(t *testing.T) {
 		{name: "empty sections", configPaths: []string{"./testdata/emptysection"}},
 		{name: "documented reference config", configPaths: []string{"./testdata/reference"}},
 		{name: "valid config", configPaths: []string{"./testdata/config1"}},
-		{name: "explicit file with a non-yaml extension", configPaths: []string{"testdata/nonstdext/gremlins.conf"}},
+		{name: "explicit file with a non-yaml extension", configPaths: []string{"testdata/nonstdext/mutie.conf"}},
 		{
 			name:         "discovered malformed file",
 			configPaths:  []string{"./testdata/malformed"},
 			wantErr:      true,
-			wantContains: []string{"testdata/malformed/.gremlins.yaml"},
+			wantContains: []string{"testdata/malformed/.mutie.yaml"},
 		},
 	}
 

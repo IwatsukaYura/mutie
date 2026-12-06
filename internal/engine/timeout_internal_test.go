@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 func TestWithTimeoutReplacesTheDerivedTimeout(t *testing.T) {

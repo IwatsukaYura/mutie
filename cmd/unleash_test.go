@@ -34,12 +34,12 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 func TestUnleash(t *testing.T) {
@@ -701,7 +701,7 @@ func TestUnleashFlagKeysAreKnownToConfigFiles(t *testing.T) {
 			file.Set(k, "x")
 		}
 	}
-	path := filepath.Join(t.TempDir(), ".gremlins.yaml")
+	path := filepath.Join(t.TempDir(), ".mutie.yaml")
 	if err := file.WriteConfigAs(path); err != nil {
 		t.Fatal(err)
 	}

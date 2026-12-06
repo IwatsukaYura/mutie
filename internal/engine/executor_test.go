@@ -31,12 +31,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/engine"
-	"github.com/go-gremlins/gremlins/internal/engine/workerpool"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/engine/workerpool"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 func TestExecutorAppliesTheMutantThroughAnOverlay(t *testing.T) {
@@ -878,5 +878,5 @@ func TestTestRunThatCannotStartIsErrored(t *testing.T) {
 }
 
 func fakeExecCommandCannotStart(ctx context.Context, _ string, _ ...string) *exec.Cmd {
-	return exec.CommandContext(ctx, "gremlins-test-command-that-does-not-exist")
+	return exec.CommandContext(ctx, "mutie-test-command-that-does-not-exist")
 }

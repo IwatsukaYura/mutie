@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-// Gremlins is a mutation testing tool for Go.
+// Mutie is a mutation testing tool for Go.
 package main
 
 import (
@@ -28,9 +28,9 @@ import (
 
 	"github.com/fatih/color"
 
-	"github.com/go-gremlins/gremlins/cmd"
-	"github.com/go-gremlins/gremlins/internal/execution"
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/cmd"
+	"github.com/IwatsukaYura/mutie/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 var version = "dev"

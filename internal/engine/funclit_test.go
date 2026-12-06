@@ -3,7 +3,7 @@ package engine_test
 import (
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // shapes holds code that Go's coverage profile leaves outside every block: a statement's block

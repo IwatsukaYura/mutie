@@ -1,4 +1,4 @@
-module github.com/go-gremlins/gremlins
+module github.com/IwatsukaYura/mutie
 
 go 1.27.0
 

@@ -24,7 +24,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 // module writes a small module tree and returns its root, with every mtime
@@ -200,7 +200,7 @@ func TestSnapshotChanged(t *testing.T) {
 }
 
 // TestSnapshotSkipsByAbsolutePath gives a relative root and an absolute skip,
-// as gremlins does when called with ./pkg and a work dir inside the module.
+// as mutie does when called with ./pkg and a work dir inside the module.
 func TestSnapshotSkipsByAbsolutePath(t *testing.T) {
 	root := module(t)
 	work := filepath.Join(root, "work")

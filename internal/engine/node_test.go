@@ -21,7 +21,7 @@ import (
 	"go/token"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/engine"
+	"github.com/IwatsukaYura/mutie/internal/engine"
 )
 
 func TestNewTokenNode(t *testing.T) {

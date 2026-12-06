@@ -30,13 +30,13 @@ import (
 	"github.com/spf13/cast"
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // This is the list of the keys available in config files and as flags.
 const (
-	GremlinsSilentKey            = "silent"
+	MutieSilentKey               = "silent"
 	UnleashDryRunKey             = "unleash.dry-run"
 	UnleashOutputStatusesKey     = "unleash.output-statuses"
 	UnleashOutputKey             = "unleash.output"
@@ -66,31 +66,31 @@ const (
 )
 
 const (
-	gremlinsCfgName      = ".gremlins"
-	gremlinsEnvVarPrefix = "GREMLINS"
+	mutieCfgName      = ".mutie"
+	mutieEnvVarPrefix = "MUTIE"
 
 	xdgConfigHomeKey = "XDG_CONFIG_HOME"
 
 	windowsOs = "windows"
 )
 
-// Init initializes the viper configuration for Gremlins.
+// Init initializes the viper configuration for Mutie.
 //
-// It sets the configuration file name as .gremlins.yaml, adds the passed paths as ConfigPaths
-// AutomaticEnv configuration having GREMLINS as prefix.
+// It sets the configuration file name as .mutie.yaml, adds the passed paths as ConfigPaths
+// AutomaticEnv configuration having MUTIE as prefix.
 // The environment variables take precedence over the configuration file and must be set in the
 // format:
 //
-//	GREMLINS_<COMMAND NAME>_<FLAG NAME>
+//	MUTIE_<COMMAND NAME>_<FLAG NAME>
 //
 // It returns an error when the config file it reads cannot be parsed or sets a
-// key Gremlins does not know; the error names the file and each unknown key.
+// key Mutie does not know; the error names the file and each unknown key.
 func Init(cPaths []string) error {
 	replacer := strings.NewReplacer(".", "_", "-", "_")
 	viper.SetEnvKeyReplacer(replacer)
-	viper.SetEnvPrefix(gremlinsEnvVarPrefix)
+	viper.SetEnvPrefix(mutieEnvVarPrefix)
 	viper.AutomaticEnv()
-	viper.SetConfigName(gremlinsCfgName)
+	viper.SetConfigName(mutieCfgName)
 	viper.SetConfigType("yaml")
 
 	if isSpecificFile(cPaths) {
@@ -140,7 +140,7 @@ func defaultConfigPaths() []string {
 
 	// First global config
 	if runtime.GOOS != windowsOs {
-		result = append(result, "/etc/gremlins")
+		result = append(result, "/etc/mutie")
 	}
 
 	// Then $XDG_CONFIG_HOME
@@ -148,11 +148,11 @@ func defaultConfigPaths() []string {
 	if x := os.Getenv(xdgConfigHomeKey); x != "" {
 		xchLocation = x
 	}
-	xchLocation = filepath.Join(xchLocation, "gremlins", "gremlins")
+	xchLocation = filepath.Join(xchLocation, "mutie", "mutie")
 	result = append(result, xchLocation)
 
 	// Then $HOME
-	homeLocation, err := homedir.Expand("~/.gremlins")
+	homeLocation, err := homedir.Expand("~/.mutie")
 	if err != nil {
 		return result
 	}
@@ -185,7 +185,7 @@ func Set[T any](k string, v T) {
 // Values bound from pflag may surface through viper.Get as their string
 // representation rather than the native Go type, so a plain type assertion
 // would silently yield the zero value. Coerce via spf13/cast for the
-// numeric and string types Gremlins uses, falling back to the assertion
+// numeric and string types Mutie uses, falling back to the assertion
 // for anything else (slices, custom types).
 func Get[T any](k string) T {
 	mutex.RLock()

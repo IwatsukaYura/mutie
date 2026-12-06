@@ -20,7 +20,7 @@ import (
 	"go/ast"
 	"go/token"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // NodeToken is the reference to the actualToken that will be mutated during
@@ -35,7 +35,7 @@ type NodeToken struct {
 }
 
 // NewTokenNode checks if the ast.Node implementation is supported by
-// Gremlins and gets its Tok/Op and relative position.
+// Mutie and gets its Tok/Op and relative position.
 // It returns false as second parameter if the implementation is not
 // supported.
 func NewTokenNode(n ast.Node) (*NodeToken, bool) {

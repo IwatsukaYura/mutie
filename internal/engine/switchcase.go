@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 
-	"github.com/go-gremlins/gremlins/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
 )
 
 // span is the extent of source a coverage run proves was evaluated although no block holds it.

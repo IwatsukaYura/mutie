@@ -22,7 +22,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // mutantIDs names the mutants of one file as path:decl:TYPE#n, where n counts the
@@ -51,7 +51,7 @@ func MatchMutantID(ids []string, prefix string) (string, error) {
 	}
 	switch len(matches) {
 	case 0:
-		return "", fmt.Errorf("no mutant matches %q: IDs change when the code they name changes, run gremlins again to list them", prefix)
+		return "", fmt.Errorf("no mutant matches %q: IDs change when the code they name changes, run mutie again to list them", prefix)
 	case 1:
 		return matches[0], nil
 	}

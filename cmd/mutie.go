@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-// Package cmd implements the Gremlins command-line interface.
+// Package cmd implements the Mutie command-line interface.
 package cmd
 
 import (
@@ -25,22 +25,22 @@ import (
 	"github.com/MakeNowJust/heredoc"
 	"github.com/spf13/cobra"
 
-	"github.com/go-gremlins/gremlins/cmd/internal/flags"
-	"github.com/go-gremlins/gremlins/internal/configuration"
+	"github.com/IwatsukaYura/mutie/cmd/internal/flags"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
 
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 const paramConfigFile = "config"
 
-// Execute initialises a new Cobra root command (gremlins) with a custom version
+// Execute initialises a new Cobra root command (mutie) with a custom version
 // string used in the `-v` flag results.
 func Execute(ctx context.Context, version string) error {
 	return execute(ctx, version, os.Args[1:])
 }
 
 // execute is Execute over the command line it is given: a test binary's own
-// os.Args carry -test.* flags, which are no command line of gremlins.
+// os.Args carry -test.* flags, which are no command line of mutie.
 func execute(ctx context.Context, version string, args []string) error {
 	rootCmd, err := newRootCmd(ctx, version)
 	if err != nil {
@@ -50,13 +50,13 @@ func execute(ctx context.Context, version string, args []string) error {
 	return rootCmd.execute(args)
 }
 
-type gremlinsCmd struct {
+type mutieCmd struct {
 	cmd *cobra.Command
 }
 
 // execute runs the command over args. cobra reads os.Args when args is nil,
 // so pass []string{} for an empty command line.
-func (gc gremlinsCmd) execute(args []string) error {
+func (gc mutieCmd) execute(args []string) error {
 	var cfgFile string
 	cobra.OnInitialize(func() {
 		err := configuration.Init([]string{cfgFile})
@@ -71,7 +71,7 @@ func (gc gremlinsCmd) execute(args []string) error {
 	return gc.cmd.Execute()
 }
 
-func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
+func newRootCmd(ctx context.Context, version string) (*mutieCmd, error) {
 	if version == "" {
 		return nil, errors.New("expected a version string")
 	}
@@ -80,7 +80,7 @@ func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
 		Hidden:        true,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Use:           "gremlins",
+		Use:           "mutie",
 		Short:         shortExplainer(),
 		Version:       version,
 	}
@@ -92,19 +92,19 @@ func newRootCmd(ctx context.Context, version string) (*gremlinsCmd, error) {
 	}
 	cmd.AddCommand(uc.cmd)
 
-	flag := &flags.Flag{Name: "silent", CfgKey: configuration.GremlinsSilentKey, Shorthand: "s", DefaultV: false, Usage: "suppress output and run in silent mode"}
+	flag := &flags.Flag{Name: "silent", CfgKey: configuration.MutieSilentKey, Shorthand: "s", DefaultV: false, Usage: "suppress output and run in silent mode"}
 	if err := flags.SetPersistent(cmd, flag); err != nil {
 		return nil, err
 	}
 
-	return &gremlinsCmd{
+	return &mutieCmd{
 		cmd: cmd,
 	}, nil
 }
 
 func shortExplainer() string {
 	return heredoc.Doc(`
-		Gremlins is a mutation testing tool for Go projects, made with love by k3rn31 
-		and friends.
+		Mutie is a fast mutation testing tool for Go projects, forked from
+		Gremlins by k3rn31 and friends.
 	`)
 }

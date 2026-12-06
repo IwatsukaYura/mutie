@@ -109,7 +109,7 @@ func (c *Coverage) cacheDirPath(key string) (string, error) {
 	}
 	sum := sha256.Sum256([]byte(modName + "\x00" + root))
 
-	return filepath.Join(base, "gremlins", "testmap", hex.EncodeToString(sum[:]), key), nil
+	return filepath.Join(base, "mutie", "testmap", hex.EncodeToString(sum[:]), key), nil
 }
 
 // cacheFilePath is one package's file. The import path is hashed, since it has

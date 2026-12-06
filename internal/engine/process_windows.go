@@ -32,7 +32,7 @@ import (
 var jobs sync.Map // *exec.Cmd -> windows.Handle
 
 // setupProcessGroup starts the command in a new process group, so a console
-// interrupt meant for gremlins does not reach it.
+// interrupt meant for mutie does not reach it.
 func setupProcessGroup(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}

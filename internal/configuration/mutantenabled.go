@@ -17,7 +17,7 @@
 package configuration
 
 import (
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 var mutationEnabled = map[mutator.Type]bool{

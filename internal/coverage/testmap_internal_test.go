@@ -26,7 +26,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 func TestParsePackageList(t *testing.T) {

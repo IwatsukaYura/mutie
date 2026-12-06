@@ -30,13 +30,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/engine/workdir"
-	"github.com/go-gremlins/gremlins/internal/engine/workerpool"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
-	"github.com/go-gremlins/gremlins/internal/log"
-	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/engine/workdir"
+	"github.com/IwatsukaYura/mutie/internal/engine/workerpool"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/mutator"
 )
 
 // DefaultTimeoutCoefficient is the default multiplier for the timeout length
@@ -297,7 +297,7 @@ func (m *mutantExecutor) runTests(rootDir, overlay, pkg string) mutator.Status {
 	}
 	cmd.Env = append(cmd.Env, os.Environ()...)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("GOTMPDIR=%s", m.wdDealer.WorkDir()))
-	// The inherited PWD names gremlins' directory: without one naming Dir, the
+	// The inherited PWD names mutie' directory: without one naming Dir, the
 	// go command resolves Dir's symlinks (macOS's /var) and the overlay's keys
 	// no longer match the files it reads.
 	cmd.Env = append(cmd.Env, "PWD="+cmd.Dir)
@@ -440,7 +440,7 @@ func (m *mutantExecutor) getTestArgs(overlay string, sel testRun) []string {
 	if m.buildTags != "" {
 		args = append(args, "-tags", m.buildTags)
 	}
-	// Here we add some seconds to the timeout to be sure it's gremlins that catches the test
+	// Here we add some seconds to the timeout to be sure it's mutie that catches the test
 	// timeout and not the test itself. The timeout on the test prevents the test.* processes
 	// from hanging forever.
 	args = append(args, "-timeout", (2*time.Second + m.testExecutionTime).String())

@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/execution"
 )
 
 func TestExitCodeOf(t *testing.T) {

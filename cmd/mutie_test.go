@@ -21,7 +21,7 @@ import (
 	"testing"
 )
 
-func TestGremlins(t *testing.T) {
+func TestMutie(t *testing.T) {
 	const boolType = "bool"
 
 	c, err := newRootCmd(context.Background(), "1.2.3")

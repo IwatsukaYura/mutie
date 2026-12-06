@@ -19,7 +19,7 @@ package execution_test
 import (
 	"testing"
 
-	"github.com/go-gremlins/gremlins/internal/execution"
+	"github.com/IwatsukaYura/mutie/internal/execution"
 )
 
 func TestExitErr(t *testing.T) {

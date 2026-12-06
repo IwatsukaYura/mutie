@@ -77,7 +77,7 @@ func (ms Status) String() string {
 // or `>=` in case of ConditionalsNegation.
 type Type int
 
-// The currently supported Type in Gremlins.
+// The currently supported Type in Mutie.
 const (
 	ArithmeticBase Type = iota
 	ConditionalsBoundary

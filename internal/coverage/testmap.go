@@ -29,7 +29,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 // TestID identifies one top-level test function by the package that declares it
@@ -421,7 +421,7 @@ func (c *Coverage) profileForTest(pkg *testPackage, name string) (Profile, bool,
 	}
 	skipped := bytes.Contains(out, []byte("--- SKIP: "))
 
-	f, err := os.Open(file) //nolint:gosec // G304: the path is Gremlins' own working directory
+	f, err := os.Open(file) //nolint:gosec // G304: the path is Mutie' own working directory
 	if err != nil {
 		return nil, false, err
 	}

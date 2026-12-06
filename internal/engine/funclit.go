@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 
-	"github.com/go-gremlins/gremlins/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
 )
 
 // funcLitGaps lists the source of file that sits between and after the function literals of a

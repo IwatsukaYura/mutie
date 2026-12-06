@@ -21,7 +21,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/IwatsukaYura/mutie/internal/log"
 )
 
 // Dealer gives each worker a directory of its own, where it writes the files

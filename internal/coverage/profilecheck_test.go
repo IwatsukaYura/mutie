@@ -24,9 +24,9 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/go-gremlins/gremlins/internal/configuration"
-	"github.com/go-gremlins/gremlins/internal/coverage"
-	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/IwatsukaYura/mutie/internal/configuration"
+	"github.com/IwatsukaYura/mutie/internal/coverage"
+	"github.com/IwatsukaYura/mutie/internal/gomodule"
 )
 
 const (
@@ -62,7 +62,7 @@ func writeFile(t *testing.T, path, data string) {
 	}
 }
 
-// A profile without a Gremlins fingerprint is checked against the tree: a file
+// A profile without a Mutie fingerprint is checked against the tree: a file
 // it names must exist and no block may end past the end of its file.
 func TestCoverageRefusesAProfileThatDoesNotMatchTheTree(t *testing.T) {
 	testCases := map[string]struct {
@@ -112,11 +112,11 @@ func TestCoverageProfileWithoutFingerprintIsNotVerified(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !got.BaselineUnverified {
-		t.Error("a profile Gremlins did not gather counts as a verified baseline")
+		t.Error("a profile Mutie did not gather counts as a verified baseline")
 	}
 }
 
-// A profile Gremlins saved after a green coverage run carries the tree it came
+// A profile Mutie saved after a green coverage run carries the tree it came
 // from: reused on that tree it is a verified baseline, on any other it is refused.
 func TestCoverageSavedProfileIsTiedToItsTree(t *testing.T) {
 	root := writeModule(t)
@@ -205,9 +205,9 @@ func TestCoverageFingerprintCoversWhatTheRunDependsOn(t *testing.T) {
 		"fingerprint unreadable": {
 			change: func(t *testing.T, _, profile string) {
 				t.Helper()
-				writeFile(t, profile+".gremlins.json", "{")
+				writeFile(t, profile+".mutie.json", "{")
 			},
-			wantErr: ".gremlins.json",
+			wantErr: ".mutie.json",
 		},
 	}
 	for name, tc := range testCases {
@@ -244,7 +244,7 @@ func TestCoverageFingerprintCoversWhatTheRunDependsOn(t *testing.T) {
 // --coverage-profile-out has a config key, so a config file may set it.
 func TestCoverageProfileOutIsAKnownConfigKey(t *testing.T) {
 	defer viper.Reset()
-	file := filepath.Join(t.TempDir(), ".gremlins.yaml")
+	file := filepath.Join(t.TempDir(), ".mutie.yaml")
 	writeFile(t, file, "unleash:\n  coverage-profile-out: coverage.out\n")
 
 	if err := configuration.Init([]string{file}); err != nil {

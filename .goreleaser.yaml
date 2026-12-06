@@ -1,6 +1,6 @@
 version: 2
 
-project_name: gremlins
+project_name: mutie
 before:
   hooks:
     - make clean
@@ -8,7 +8,7 @@ before:
 gomod:
   proxy: true
 builds:
-  - main: ./cmd/gremlins
+  - main: ./cmd/mutie
     env:
       - CGO_ENABLED=0
     goos:
@@ -23,10 +23,8 @@ builds:
       - goos: darwin
         goarch: "386"
 archives:
-  # gremlins-action downloads the tar.gz on every OS, Windows included.
   - formats: [tar.gz]
-  # winget and Scoop can't install tar.gz, and Scoop wants a single archive
-  # per arch, so the Windows zips get an archive of their own.
+  # Windows users get a zip alongside the tar.gz.
   - id: windows-zip
     formats: [zip]
     format_overrides:
@@ -34,98 +32,10 @@ archives:
         formats: [none]
       - goos: darwin
         formats: [none]
-scoops:
-  - ids: [windows-zip]
-    repository:
-      owner: go-gremlins
-      name: scoop-bucket
-      branch: main
-      token: "{{ .Env.GITHUB_TOKEN }}"
-    homepage: https://gremlins.dev
-    description: A mutation testing tool for Go.
-    license: Apache-2.0
-    skip_upload: auto
 release:
   github:
   draft: true
   prerelease: auto
-dockers:
-  - image_templates: ["docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-386"]
-    use: buildx
-    goos: linux
-    goarch: "386"
-    build_flag_templates:
-      - --platform=linux/386
-      - --label=org.opencontainers.image.title={{ .ProjectName }}
-      - --label=org.opencontainers.image.description="A mutation testing tool for Go"
-      - --label=org.opencontainers.image.url=https://gremlins.dev
-      - --label=org.opencontainers.image.source=https://github.com/go-gremlins/{{ .ProjectName }}
-      - --label=org.opencontainers.image.version={{ .Version }}
-      - --label=org.opencontainers.image.created={{ time "2006-01-02T15:04:05Z07:00" }}
-      - --label=org.opencontainers.image.revision={{ .FullCommit }}
-      - --label=org.opencontainers.image.licenses=Apache-2.0
-  - image_templates: ["docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-amd64"]
-    use: buildx
-    goos: linux
-    goarch: "amd64"
-    build_flag_templates:
-      - --platform=linux/amd64
-      - --label=org.opencontainers.image.title={{ .ProjectName }}
-      - --label=org.opencontainers.image.description="A mutation testing tool for Go"
-      - --label=org.opencontainers.image.url=https://github.com/go-gremlins/{{ .ProjectName }}
-      - --label=org.opencontainers.image.url=https://gremlins.dev
-      - --label=org.opencontainers.image.version={{ .Version }}
-      - --label=org.opencontainers.image.created={{ time "2006-01-02T15:04:05Z07:00" }}
-      - --label=org.opencontainers.image.revision={{ .FullCommit }}
-      - --label=org.opencontainers.image.licenses=Apache-2.0
-  - image_templates: ["docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-arm64"]
-    use: buildx
-    goos: linux
-    goarch: "arm64"
-    build_flag_templates:
-      - --platform=linux/arm64/v8
-      - --label=org.opencontainers.image.title={{ .ProjectName }}
-      - --label=org.opencontainers.image.description="A mutation testing tool for Go"
-      - --label=org.opencontainers.image.url=https://gremlins.dev
-      - --label=org.opencontainers.image.source=https://github.com/go-gremlins/{{ .ProjectName }}
-      - --label=org.opencontainers.image.version={{ .Version }}
-      - --label=org.opencontainers.image.created={{ time "2006-01-02T15:04:05Z07:00" }}
-      - --label=org.opencontainers.image.revision={{ .FullCommit }}
-      - --label=org.opencontainers.image.licenses=Apache-2.0
-docker_manifests:
-  - name_template: docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}
-    image_templates:
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-amd64
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-arm64
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-386
-  - name_template: docker.io/gogremlins/{{ .ProjectName }}:latest
-    image_templates:
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-amd64
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-arm64
-      - docker.io/gogremlins/{{ .ProjectName }}:{{ .Version }}-386
-nfpms:
-  - homepage: https://gremlins.dev
-    description: A mutation testing tool for Go.
-    license: Apache-2.0 License
-    maintainer: Davide Petilli <davide.petilli@gmail.com>
-    formats:
-      - deb
-      - rpm
-      - apk
-      - archlinux
-brews:
-  - repository:
-      owner: go-gremlins
-      name: homebrew-tap
-      branch: main
-      token: "{{ .Env.GITHUB_TOKEN }}"
-    directory: Formula
-    homepage: https://gremlins.dev
-    description: A mutation testing tool for Go.
-    license: Apache-2.0 License
-    skip_upload: auto
-    test: |
-      system "#{bin}/gremlins --version"
 checksum:
   name_template: 'checksums.txt'
 source:

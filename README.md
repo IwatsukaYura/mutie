@@ -1,3 +1,4 @@
+<p align="center"><img alt="Mutie, the mascot" src="docs/docs/assets/images/mutie.svg" width="200"></p>
 <h1 align="center">Mutie</h1>
 <p align="center">A fast mutation testing tool for Go</p>
 

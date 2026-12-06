@@ -7,6 +7,8 @@ copyright: Made with ❤️ by Mutie contributors, based on the Gremlins documen
 repo_name: IwatsukaYura/mutie
 theme:
   name: material
+  logo: assets/images/mutie-icon.svg
+  favicon: assets/images/mutie-icon.svg
   custom_dir: overrides
   language: en
   palette:

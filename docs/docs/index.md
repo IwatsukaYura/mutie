@@ -1,3 +1,5 @@
+![Mutie, the mascot](assets/images/mutie.svg){ align=right width=200 }
+
 # Welcome to Mutie
 
 Mutie is a fast mutation testing tool for Go. It helps validate the test suite, aids the TDD process and can be used as

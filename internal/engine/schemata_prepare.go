@@ -992,12 +992,16 @@ func (p *schemataPreparer) verifyOne(ctx context.Context, bin *schemataBinary, e
 	return nil
 }
 
-// env is the environment go test gives a test binary: mutie' own, with
+// env is the environment go test gives a test binary: mutie's own, with
 // GOTMPDIR as mutie sets it for go test and GOROOT/bin first in PATH.
+// GOROOT is the go command's own too: a go command that switched to another
+// toolchain sets it, so a GOROOT left from the environment would pair the
+// toolchain's go with the compiler of another version.
 func (p *schemataPreparer) env() []string {
 	env := append([]string(nil), os.Environ()...)
 	env = append(env, "GOTMPDIR="+p.dealer.wdDealer.WorkDir())
 	if p.goroot != "" {
+		env = append(env, "GOROOT="+p.goroot)
 		bin := filepath.Join(p.goroot, "bin")
 		if path := os.Getenv("PATH"); path != "" {
 			env = append(env, "PATH="+bin+string(os.PathListSeparator)+path)

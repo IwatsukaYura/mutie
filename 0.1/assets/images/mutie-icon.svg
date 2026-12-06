@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 24 360 360" width="360" height="360">
+  <title>Mutie</title>
+  <defs>
+    <radialGradient id="body" cx="40%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#7ef0e0"/>
+      <stop offset="0.6" stop-color="#22c7b8"/>
+      <stop offset="1" stop-color="#109a90"/>
+    </radialGradient>
+  </defs>
+  <!-- shadow -->
+  <ellipse cx="256" cy="468" rx="140" ry="18" fill="#000" opacity="0.12"/>
+  <!-- antennae -->
+  <path d="M206 140 C196 96 170 76 150 62" fill="none" stroke="#109a90" stroke-width="12" stroke-linecap="round"/>
+  <path d="M306 140 C318 92 346 74 368 58" fill="none" stroke="#109a90" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="146" cy="58" r="20" fill="#ffc83d"/>
+  <path d="M370 34 L356 62 L372 62 L360 90" fill="none" stroke="#ffc83d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- feet -->
+  <ellipse cx="196" cy="446" rx="42" ry="24" fill="#109a90"/>
+  <ellipse cx="316" cy="446" rx="42" ry="24" fill="#109a90"/>
+  <!-- body: a blob that is slightly asymmetric, like a mutant -->
+  <path d="M256 120 C360 116 420 196 420 292 C420 384 352 446 256 446 C158 446 92 388 94 296 C96 200 150 124 256 120 Z" fill="url(#body)"/>
+  <!-- belly with a bolt for speed -->
+  <ellipse cx="256" cy="378" rx="88" ry="52" fill="#c9fff6" opacity="0.55"/>
+  <path d="M266 342 L240 382 L258 382 L248 414 L280 368 L262 368 Z" fill="#ffc83d"/>
+  <!-- arms -->
+  <path d="M104 300 C70 296 58 318 66 336" fill="none" stroke="#109a90" stroke-width="20" stroke-linecap="round"/>
+  <path d="M408 296 C446 280 462 254 452 236" fill="none" stroke="#109a90" stroke-width="20" stroke-linecap="round"/>
+  <!-- three eyes: the mutation -->
+  <circle cx="196" cy="232" r="44" fill="#fff"/>
+  <circle cx="206" cy="238" r="22" fill="#1d2433"/>
+  <circle cx="214" cy="228" r="8" fill="#fff"/>
+  <circle cx="320" cy="222" r="34" fill="#fff"/>
+  <circle cx="326" cy="228" r="17" fill="#1d2433"/>
+  <circle cx="332" cy="221" r="6" fill="#fff"/>
+  <circle cx="268" cy="170" r="20" fill="#fff"/>
+  <circle cx="270" cy="173" r="10" fill="#1d2433"/>
+  <!-- grin with one fang -->
+  <path d="M206 300 C232 334 290 334 318 296" fill="#1d2433" stroke="#1d2433" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M236 314 L246 336 L256 318 Z" fill="#fff"/>
+  <!-- cheeks -->
+  <ellipse cx="156" cy="290" rx="18" ry="11" fill="#ff8fa3" opacity="0.7"/>
+  <ellipse cx="362" cy="282" rx="18" ry="11" fill="#ff8fa3" opacity="0.7"/>
+</svg>

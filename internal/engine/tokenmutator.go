@@ -130,10 +130,7 @@ func (m *TokenMutator) Apply(dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	m.origSnippet = extractSnippet(orig, m.Position().Line, 3)
-
-	payload := m.mutatedFile()
-	m.mutatedSnippet = extractSnippet(payload, m.Position().Line, 3)
+	payload := m.snippets(orig)
 
 	mutated := filepath.Join(dir, filepath.Base(filename))
 	if err := os.WriteFile(mutated, payload, 0o600); err != nil {
@@ -141,6 +138,36 @@ func (m *TokenMutator) Apply(dir string) (string, error) {
 	}
 
 	return writeOverlay(dir, map[string]string{filename: mutated})
+}
+
+// snippets records the code around the mutation, before and after it, and
+// returns the mutated file. orig is the file's source.
+func (m *TokenMutator) snippets(orig []byte) []byte {
+	m.origSnippet = extractSnippet(orig, m.Position().Line, 3)
+	payload := m.mutatedFile()
+	m.mutatedSnippet = extractSnippet(payload, m.Position().Line, 3)
+
+	return payload
+}
+
+// loadSnippets records the code around the mutation, as Apply does, without
+// writing anything.
+func (m *TokenMutator) loadSnippets() error {
+	fileLock(m.Position().Filename).Lock()
+	defer fileLock(m.Position().Filename).Unlock()
+
+	filename, err := filepath.Abs(filepath.Join(m.workDir, m.Position().Filename))
+	if err != nil {
+		return err
+	}
+	//nolint:gosec // filename is internally constructed, not user input
+	orig, err := os.ReadFile(filename)
+	if err != nil {
+		return err
+	}
+	m.snippets(orig)
+
+	return nil
 }
 
 // mutatedFile prints the file with the token mutated, and puts the token back.

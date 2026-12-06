@@ -358,13 +358,18 @@ func (mu *Engine) executeTests(ctx context.Context) report.Results {
 	pool := workerpool.Initialize("mutator")
 	pool.Start()
 
+	var stream <-chan mutator.Mutator = mu.mutantStream
+	if prep, ok := mu.jDealer.(preparer); ok {
+		stream = prepared(ctx, prep, mu.mutantStream)
+	}
+
 	var mutants []mutator.Mutator
 	outCh := make(chan mutator.Mutator)
 	wg := &sync.WaitGroup{}
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		for mut := range mu.mutantStream {
+		for mut := range stream {
 			ok := checkDone(ctx)
 			if !ok {
 				pool.Stop()
@@ -387,6 +392,29 @@ func (mu *Engine) executeTests(ctx context.Context) report.Results {
 	}
 
 	return results(mutants)
+}
+
+// preparer is an ExecutorDealer that prepares, before any is tested, for the
+// mutants it is to test, and returns them in the order to test them.
+type preparer interface {
+	Prepare(ctx context.Context, mutants []mutator.Mutator) []mutator.Mutator
+}
+
+// prepared collects the mutants of in, hands them to prep, then streams them
+// in the order prep returns.
+func prepared(ctx context.Context, prep preparer, in <-chan mutator.Mutator) <-chan mutator.Mutator {
+	var all []mutator.Mutator
+	for m := range in {
+		all = append(all, m)
+	}
+	all = prep.Prepare(ctx, all)
+	out := make(chan mutator.Mutator, len(all))
+	for _, m := range all {
+		out <- m
+	}
+	close(out)
+
+	return out
 }
 
 func checkDone(ctx context.Context) bool {

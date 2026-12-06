@@ -204,6 +204,12 @@
           "type": "boolean",
           "default": false
         },
+        "schemata": {
+          "title": "Mutant schemata",
+          "description": "Compiles the mutants of a package into one test binary and selects each at run time, instead of building a test binary per mutant",
+          "type": "boolean",
+          "default": true
+        },
         "exclude-files": {
           "title": "Exclude files",
           "description": "File path regular expressions to leave out of the run",

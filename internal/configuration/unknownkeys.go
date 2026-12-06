@@ -50,6 +50,7 @@ func knownKeys() []string {
 		UnleashIntegrationMode,
 		UnleashCrossPackageKey,
 		UnleashTestSelectionKey,
+		UnleashSchemataKey,
 		UnleashMapWorkersKey,
 		UnleashFailOnKey,
 		UnleashExcludeFiles,

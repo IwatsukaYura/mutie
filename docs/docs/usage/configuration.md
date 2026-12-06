@@ -62,6 +62,7 @@ unleash:
   coverage-profile-out: ""
   cross-package: false
   test-selection: false
+  schemata: true
   workers: 0 #(1)
   test-cpu: 0 #(2)
   timeout-coefficient: 0 #(3)

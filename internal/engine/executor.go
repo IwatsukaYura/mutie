@@ -72,6 +72,10 @@ type MutantExecutorDealer struct {
 	dryRun            bool
 	integrationMode   bool
 	testCPU           int
+
+	// schemata holds the mutants Prepare compiled into schemata binaries.
+	schemata   *schemataSet
+	schemataOn bool
 }
 
 // ExecutorDealerOption is the defining option for the initialisation of a ExecutorDealer.
@@ -172,6 +176,8 @@ func NewExecutorDealer(mod gomodule.GoModule, wdd workdir.Dealer, elapsed time.D
 		execContext:       exec.CommandContext,
 	}
 
+	jd.schemataOn = configuration.Get[bool](configuration.UnleashSchemataKey)
+
 	for _, opt := range opts {
 		jd = opt(jd)
 	}
@@ -199,6 +205,8 @@ func (m MutantExecutorDealer) NewExecutor(mut mutator.Mutator, outCh chan<- muta
 		testCPU:           m.testCPU,
 		testExecutionTime: m.testExecutionTime,
 		testMemoryLimit:   m.testMemoryLimit,
+		schemata:          m.schemata,
+		dealer:            &m,
 	}
 
 	return &mj
@@ -221,6 +229,8 @@ type mutantExecutor struct {
 	dryRun            bool
 	integrationMode   bool
 	testCPU           int
+	schemata          *schemataSet
+	dealer            *MutantExecutorDealer
 }
 
 // Start is the implementation of the workerpool.Executor definition and is the
@@ -237,6 +247,12 @@ func (m *mutantExecutor) Start(w *workerpool.Worker) {
 	defer m.wg.Done()
 
 	if m.mutant.Status() == mutator.NotCovered || m.mutant.Status() == mutator.Skipped || m.dryRun {
+		m.outCh <- m.mutant
+
+		return
+	}
+
+	if m.startSchemata() {
 		m.outCh <- m.mutant
 
 		return

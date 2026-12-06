@@ -1,0 +1,194 @@
+/*
+ * Copyright 2022 The Gremlins Authors
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+// Package mutator provides mutation types, statuses, and interfaces for mutation testing.
+package mutator
+
+import "go/token"
+
+// Status represents the status of a given TokenMutant.
+//
+//   - NotCovered means that a TokenMutant has been identified, but is not covered
+//     by tests.
+//   - Runnable means that a TokenMutant has been identified and is covered by tests,
+//     which means it can be executed.
+//   - Lived means that the TokenMutant has been tested, but the tests did pass, which
+//     means the test suite is not effective in catching it.
+//   - Killed means that the TokenMutant has been tested and the tests failed, which
+//     means they are effective in covering this regression.
+//   - Errored means that the test run for the TokenMutant reached no verdict at
+//     all — the test command was terminated by a signal rather than exiting on
+//     its own — so the mutant was neither killed nor did it survive.
+type Status int
+
+// Currently supported MutantStatus.
+const (
+	NotCovered Status = iota
+	Runnable
+	Skipped
+	Lived
+	Killed
+	NotViable
+	TimedOut
+	Errored
+)
+
+func (ms Status) String() string {
+	switch ms {
+	case NotCovered:
+		return "NOT COVERED"
+	case Runnable:
+		return "RUNNABLE"
+	case Skipped:
+		return "SKIPPED"
+	case Lived:
+		return "LIVED"
+	case Killed:
+		return "KILLED"
+	case NotViable:
+		return "NOT VIABLE"
+	case TimedOut:
+		return "TIMED OUT"
+	case Errored:
+		return "ERRORED"
+	default:
+		panic("this should not happen")
+	}
+}
+
+// Type represents the category of the TokenMutant.
+//
+// A single token.Token can be mutated in various ways depending on the
+// specific mutation being tested.
+// For example `<` can be mutated to `<=` in case of ConditionalsBoundary
+// or `>=` in case of ConditionalsNegation.
+type Type int
+
+// The currently supported Type in Gremlins.
+const (
+	ArithmeticBase Type = iota
+	ConditionalsBoundary
+	ConditionalsNegation
+	IncrementDecrement
+	InvertAssignments
+	InvertBitwise
+	InvertBitwiseAssignments
+	InvertLogical
+	InvertLoopCtrl
+	InvertNegatives
+	RemoveSelfAssignments
+)
+
+// Types allows to iterate over Type.
+var Types = []Type{
+	ArithmeticBase,
+	ConditionalsBoundary,
+	ConditionalsNegation,
+	InvertAssignments,
+	InvertBitwise,
+	InvertBitwiseAssignments,
+	IncrementDecrement,
+	InvertLogical,
+	InvertLoopCtrl,
+	InvertNegatives,
+	RemoveSelfAssignments,
+}
+
+func (mt Type) String() string {
+	switch mt {
+	case ConditionalsBoundary:
+		return "CONDITIONALS_BOUNDARY"
+	case ConditionalsNegation:
+		return "CONDITIONALS_NEGATION"
+	case IncrementDecrement:
+		return "INCREMENT_DECREMENT"
+	case InvertLogical:
+		return "INVERT_LOGICAL"
+	case InvertNegatives:
+		return "INVERT_NEGATIVES"
+	case ArithmeticBase:
+		return "ARITHMETIC_BASE"
+	case InvertLoopCtrl:
+		return "INVERT_LOOPCTRL"
+	case InvertAssignments:
+		return "INVERT_ASSIGNMENTS"
+	case InvertBitwise:
+		return "INVERT_BITWISE"
+	case InvertBitwiseAssignments:
+		return "INVERT_BWASSIGN"
+	case RemoveSelfAssignments:
+		return "REMOVE_SELF_ASSIGNMENTS"
+
+	default:
+		panic("this should not happen")
+	}
+}
+
+// Mutator represents a possible mutation of the source code.
+type Mutator interface {
+	// ID returns the mutant's stable ID: path:function:TYPE#n, with the path
+	// relative to the module root and n counting that type in the function.
+	ID() string
+
+	// Type returns the Type of the Mutator.
+	Type() Type
+
+	// SetType sets the Type of the Mutator.
+	SetType(mt Type)
+
+	// Status returns the Status of the Mutator.
+	Status() Status
+
+	// SetStatus sets the Status of the Mutator.
+	SetStatus(s Status)
+
+	// Position returns the token.Position for the Mutator.
+	// token.Position consumes more space than token.Pos, and in the future
+	// we can consider a refactoring to remove its use and only use Mutator.Pos.
+	Position() token.Position
+
+	// Pos returns the token.Pos of the Mutator.
+	Pos() token.Pos
+
+	// Pkg returns the package where the Mutator is fount.
+	Pkg() string
+
+	// SetWorkdir sets the directory that holds the source code the Mutator
+	// mutates.
+	SetWorkdir(p string)
+
+	// Workdir returns the directory that holds the source code the Mutator
+	// mutates.
+	Workdir() string
+
+	// Apply writes the mutated source into dir, leaving the source code
+	// untouched, and returns the go command overlay file that lays it over
+	// the original.
+	Apply(dir string) (string, error)
+
+	// OrigSnippet returns the original code snippet around the mutation point.
+	OrigSnippet() []byte
+
+	// MutatedSnippet returns the mutated code snippet around the mutation point.
+	MutatedSnippet() []byte
+
+	// TestsRun returns the tests that were run against the Mutator, empty when
+	// the whole test suite of its package ran.
+	TestsRun() []string
+
+	// SetTestsRun records the tests that were run against the Mutator.
+	SetTestsRun(tests []string)
+}

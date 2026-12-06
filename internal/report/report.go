@@ -1,0 +1,451 @@
+/*
+ * Copyright 2022 The Gremlins Authors
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+package report
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/aymanbagabas/go-udiff"
+	"github.com/fatih/color"
+	"github.com/hako/durafmt"
+
+	"github.com/go-gremlins/gremlins/internal/configuration"
+	"github.com/go-gremlins/gremlins/internal/execution"
+	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/go-gremlins/gremlins/internal/mutator"
+	"github.com/go-gremlins/gremlins/internal/report/internal"
+)
+
+var (
+	fgRed      = color.New(color.FgRed).SprintFunc()
+	fgGreen    = color.New(color.FgGreen).SprintFunc()
+	fgHiGreen  = color.New(color.FgHiGreen).SprintFunc()
+	fgHiBlack  = color.New(color.FgHiBlack).SprintFunc()
+	fgHiYellow = color.New(color.FgYellow).SprintFunc()
+)
+
+// Results contains the list of mutator.Mutator to be reported
+// and the time it took to discover and test them.
+type Results struct {
+	Module  string
+	Mutants []mutator.Mutator
+	// DiffUnmatched lists the Go files --diff changed when none of them is a
+	// file the run walked.
+	DiffUnmatched []string
+	Elapsed       time.Duration
+	// BaselineUnverified is set when nothing showed the unmutated suite
+	// passing on this tree: a reused coverage profile with no fingerprint.
+	BaselineUnverified bool
+}
+
+type reportStatus struct {
+	files map[string][]internal.Mutation
+
+	elapsed *durafmt.Durafmt
+	module  string
+
+	killed     int
+	lived      int
+	timedOut   int
+	notCovered int
+	skipped    int
+	notViable  int
+	runnable   int
+	errored    int
+
+	mutatorStatistics internal.MutatorType
+
+	tEfficacy float64
+	mCovered  float64
+
+	baselineUnverified bool
+}
+
+func newReport(results Results) (*reportStatus, bool) {
+	if len(results.Mutants) == 0 {
+		return nil, false
+	}
+	rep := &reportStatus{
+		module:             results.Module,
+		elapsed:            durafmt.Parse(results.Elapsed).LimitFirstN(2),
+		baselineUnverified: results.BaselineUnverified,
+	}
+	rep.files = make(map[string][]internal.Mutation)
+	for _, m := range results.Mutants {
+		rep.files[m.Position().Filename] = append(rep.files[m.Position().Filename], internal.Mutation{
+			ID:     m.ID(),
+			Line:   m.Position().Line,
+			Column: m.Position().Column,
+			Type:   m.Type().String(),
+			Status: m.Status().String(),
+		})
+
+		reportMutationStatus(m, rep)
+		reportMutatorType(m, rep)
+	}
+	if !rep.isDryRun() {
+		if rep.killed > 0 {
+			rep.tEfficacy = float64(rep.killed) / float64(rep.killed+rep.lived) * 100
+		}
+		if rep.killed+rep.lived > 0 {
+			rep.mCovered = float64(rep.killed+rep.lived) / float64(rep.killed+rep.lived+rep.notCovered) * 100
+		}
+	} else if rep.runnable > 0 {
+		rep.mCovered = float64(rep.runnable) / float64(rep.runnable+rep.notCovered) * 100
+	}
+
+	return rep, true
+}
+
+func reportMutationStatus(m mutator.Mutator, rep *reportStatus) {
+	switch m.Status() {
+	case mutator.Killed:
+		rep.killed++
+	case mutator.Lived:
+		rep.lived++
+	case mutator.NotCovered:
+		rep.notCovered++
+	case mutator.Skipped:
+		rep.skipped++
+	case mutator.TimedOut:
+		rep.timedOut++
+	case mutator.NotViable:
+		rep.notViable++
+	case mutator.Runnable:
+		rep.runnable++
+	case mutator.Errored:
+		rep.errored++
+	}
+}
+
+func reportMutatorType(m mutator.Mutator, rep *reportStatus) {
+	switch m.Type() {
+	case mutator.ArithmeticBase:
+		rep.mutatorStatistics.ArithmeticBase++
+	case mutator.ConditionalsNegation:
+		rep.mutatorStatistics.ConditionalsNegation++
+	case mutator.ConditionalsBoundary:
+		rep.mutatorStatistics.ConditionalsBoundary++
+	case mutator.IncrementDecrement:
+		rep.mutatorStatistics.IncrementDecrement++
+	case mutator.InvertAssignments:
+		rep.mutatorStatistics.InvertAssignments++
+	case mutator.InvertBitwiseAssignments:
+		rep.mutatorStatistics.InvertBitwiseAssignments++
+	case mutator.InvertBitwise:
+		rep.mutatorStatistics.InvertBitwise++
+	case mutator.InvertLogical:
+		rep.mutatorStatistics.InvertLogical++
+	case mutator.InvertLoopCtrl:
+		rep.mutatorStatistics.InvertLoopCtrl++
+	case mutator.InvertNegatives:
+		rep.mutatorStatistics.InvertNegatives++
+	case mutator.RemoveSelfAssignments:
+		rep.mutatorStatistics.RemoveSelfAssignments++
+	}
+}
+
+func (*reportStatus) isDryRun() bool {
+	return configuration.Get[bool](configuration.UnleashDryRunKey)
+}
+
+func (r *reportStatus) reportFindings() error {
+	if r.isDryRun() {
+		r.dryRunReport()
+	} else {
+		r.fullRunReport()
+	}
+	if r.baselineUnverified {
+		log.Infoln("Baseline: not verified, the reused coverage profile has no Gremlins fingerprint")
+	}
+
+	return r.fileReport()
+}
+
+func (r *reportStatus) fileReport() error {
+	if output := configuration.Get[string](configuration.UnleashOutputKey); output != "" {
+		files := make([]internal.OutputFile, 0, len(r.files))
+		for fName, mutations := range r.files {
+			of := internal.OutputFile{Filename: fName}
+			of.Mutations = append(of.Mutations, mutations...)
+			files = append(files, of)
+		}
+
+		result := internal.OutputResult{
+			GoModule:          r.module,
+			TestEfficacy:      r.tEfficacy,
+			MutationsCoverage: r.mCovered,
+			MutantsTotal:      r.lived + r.killed + r.notViable,
+			MutantsKilled:     r.killed,
+			MutantsLived:      r.lived,
+			MutantsNotViable:  r.notViable,
+			MutantsNotCovered: r.notCovered,
+			ElapsedTime:       r.elapsed.Duration().Seconds(),
+			MutatorStatistics: r.mutatorStatistics,
+			BaselineVerified:  !r.baselineUnverified,
+			Files:             files,
+		}
+
+		jsonResult, _ := json.Marshal(result)
+		// The mode is the one os.Create uses.
+		//nolint:gosec // output path is from configuration, not arbitrary user input
+		if err := os.WriteFile(output, jsonResult, 0o666); err != nil {
+			return fmt.Errorf("impossible to write the --output file: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (r *reportStatus) dryRunReport() {
+	notCovered := fgHiYellow(r.notCovered)
+	runnable := fgGreen(r.runnable)
+	log.Infoln("")
+	log.Infof("Dry run completed in %s\n", r.elapsed.String())
+	log.Infof("Runnable: %s, Not covered: %s\n", runnable, notCovered)
+	log.Infof("Mutator coverage: %.2f%%\n", r.mCovered)
+}
+
+func (r *reportStatus) fullRunReport() {
+	killed := fgHiGreen(r.killed)
+	lived := fgRed(r.lived)
+	timedOut := fgGreen(r.timedOut)
+	notViable := fgHiBlack(r.notViable)
+	skipped := fgHiBlack(r.skipped)
+	notCovered := fgHiYellow(r.notCovered)
+	errored := fgRed(r.errored)
+	log.Infoln("")
+	log.Infof("Mutation testing completed in %s\n", r.elapsed.String())
+	log.Infof("Killed: %s, Lived: %s, Not covered: %s\n", killed, lived, notCovered)
+	log.Infof("Timed out: %s, Not viable: %s, Skipped: %s, Errored: %s\n", timedOut, notViable, skipped, errored)
+	log.Infof("Test efficacy: %.2f%%\n", r.tEfficacy)
+	log.Infof("Mutator coverage: %.2f%%\n", r.mCovered)
+}
+
+func (r *reportStatus) assess(tEfficacy, rCoverage float64) error {
+	if r.isDryRun() {
+		return nil
+	}
+	if r.killed+r.lived == 0 && r.timedOut+r.errored > 0 {
+		return execution.NewExitErr(execution.NoVerdict)
+	}
+
+	et := configuration.Get[float64](configuration.UnleashThresholdEfficacyKey)
+	if et == 0 {
+		et = float64(configuration.Get[int](configuration.UnleashThresholdEfficacyKey))
+	}
+	if et > 0 && tEfficacy < et {
+		return execution.NewExitErr(execution.EfficacyThreshold)
+	}
+	ct := configuration.Get[float64](configuration.UnleashThresholdMCoverageKey)
+	if ct == 0 {
+		ct = float64(configuration.Get[int](configuration.UnleashThresholdMCoverageKey))
+	}
+	if ct > 0 && rCoverage < ct {
+		return execution.NewExitErr(execution.MutantCoverageThreshold)
+	}
+	failOn, err := FailOnStatuses()
+	if err != nil {
+		return err
+	}
+	for _, st := range failOn {
+		if r.count(st) > 0 {
+			return execution.NewExitErr(execution.FailOnStatus)
+		}
+	}
+
+	return nil
+}
+
+// failOnValues are the statuses --fail-on accepts, by name.
+var failOnValues = map[string]mutator.Status{
+	"timed-out": mutator.TimedOut,
+	"errored":   mutator.Errored,
+}
+
+// FailOnStatuses returns the statuses listed in --fail-on, which fail the run
+// when any mutant ends in one of them.
+func FailOnStatuses() ([]mutator.Status, error) {
+	var out []mutator.Status
+	for _, v := range strings.Split(configuration.Get[string](configuration.UnleashFailOnKey), ",") {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		st, ok := failOnValues[v]
+		if !ok {
+			return nil, fmt.Errorf("--fail-on: unknown status %q, want timed-out or errored", v)
+		}
+		out = append(out, st)
+	}
+
+	return out, nil
+}
+
+func (r *reportStatus) count(st mutator.Status) int {
+	if st == mutator.TimedOut {
+		return r.timedOut
+	}
+
+	return r.errored
+}
+
+// Do generates the report of the Results received.
+// This function uses the log package in gremlins to write to the
+// chosen io.Writer, so it is necessary to call log.Init before
+// the report generation.
+func Do(results Results) error {
+	if len(results.DiffUnmatched) > 0 {
+		log.Errorf("\nThe diff changed Go files, but none of them is in the run: %s\n", strings.Join(results.DiffUnmatched, ", "))
+
+		return execution.NewExitErr(execution.DiffMatchedNoFile)
+	}
+	rep, ok := newReport(results)
+	if !ok {
+		log.Infoln("\nNo mutants in scope: nothing was tested.")
+
+		return nil
+	}
+	if err := rep.reportFindings(); err != nil {
+		return err
+	}
+	if !rep.isDryRun() && rep.killed+rep.lived+rep.timedOut+rep.errored+rep.notViable == 0 {
+		log.Infoln("No mutant was tested.")
+	}
+
+	return rep.assess(rep.tEfficacy, rep.mCovered)
+}
+
+// Mutant logs a mutator.Mutator.
+// It reports the mutant.Status, the mutator.Type and its position.
+// This function uses the log package in gremlins to write to the
+// chosen io.Writer, so it is necessary to call log.Init before
+// the report generation.
+func Mutant(m mutator.Mutator) {
+	status := m.Status().String()
+	switch m.Status() {
+	case mutator.Killed, mutator.Runnable:
+		status = fgHiGreen(m.Status())
+	case mutator.Lived:
+		status = fgRed(m.Status())
+	case mutator.NotCovered:
+		status = fgHiYellow(m.Status())
+	case mutator.TimedOut:
+		status = fgGreen(m.Status())
+	case mutator.NotViable, mutator.Skipped:
+		status = fgHiBlack(m.Status())
+	case mutator.Errored:
+		status = fgRed(m.Status())
+	}
+	id := ""
+	if m.ID() != "" {
+		id = " [" + m.ID() + "]"
+	}
+	log.Infof("%s%s %s at %s%s\n", padding(m.Status()), status, m.Type(), m.Position(), id)
+	reportTestsRun(m)
+}
+
+// maxReportedTests bounds the list; a count stands in for the rest.
+const maxReportedTests = 5
+
+// reportTestsRun names the tests a LIVED mutant survived, so "the tests are
+// wrong" and "these tests do not reach it" no longer look the same.
+func reportTestsRun(m mutator.Mutator) {
+	if m.Status() != mutator.Lived {
+		return
+	}
+	tests := m.TestsRun()
+	if len(tests) == 0 {
+		return
+	}
+	shown, extra := tests, ""
+	if len(shown) > maxReportedTests {
+		shown = shown[:maxReportedTests]
+		extra = fmt.Sprintf(" (+%d more)", len(tests)-maxReportedTests)
+	}
+	log.Infof("%s  not caught by: %s%s\n", padding(m.Status()), strings.Join(shown, ", "), extra)
+}
+
+// MutantDiff logs the unified diff between the original and mutated code snippets.
+// This function uses the log package in gremlins to write to the
+// chosen io.Writer, so it is necessary to call log.Init before
+// the report generation.
+func MutantDiff(m mutator.Mutator) {
+	diff, err := generateDiff(m)
+	if err != nil {
+		log.Errorf("failed to generate diff for mutant: %s", err.Error())
+
+		return
+	}
+	for _, line := range diff {
+		log.Infof("%s%s\n", padding(m.Status()), line)
+	}
+}
+
+// generateDiff returns a colored unified diff string for a survived mutant,
+// or an empty string if no diff is available.
+func generateDiff(m mutator.Mutator) ([]string, error) {
+	original := m.OrigSnippet()
+	mutated := m.MutatedSnippet()
+	if len(original) == 0 || len(mutated) == 0 {
+		return nil, nil
+	}
+
+	diffText, err := udiff.ToUnified("Original", "Mutated", string(original), udiff.Bytes(original, mutated), 3)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate diff: %w", err)
+	}
+
+	lines := strings.Split(diffText, "\n")
+	if len(lines) <= 3 {
+		return nil, nil
+	}
+
+	diffBuilder := make([]string, 0, len(lines)-3)
+	for _, line := range lines {
+		switch {
+		case line == "":
+			continue
+		case strings.HasPrefix(line, "---"):
+			continue
+		case strings.HasPrefix(line, "+++"):
+			continue
+		case strings.HasPrefix(line, "@@"):
+			continue
+		case strings.Contains(line, "No newline at end of file"):
+			continue
+		case strings.HasPrefix(line, "-"):
+			diffBuilder = append(diffBuilder, fgRed(line))
+		case strings.HasPrefix(line, "+"):
+			diffBuilder = append(diffBuilder, fgGreen(line))
+		default:
+			diffBuilder = append(diffBuilder, fgHiBlack(line))
+		}
+	}
+
+	return diffBuilder, nil
+}
+
+// padding right-aligns a status in 12 columns. strings.Repeat has no loop for
+// a mutant to make endless, which would grow the string until memory ran out.
+func padding(s mutator.Status) string {
+	return strings.Repeat(" ", max(12-len(s.String()), 0))
+}

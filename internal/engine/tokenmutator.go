@@ -1,0 +1,242 @@
+/*
+ * Copyright 2022 The Gremlins Authors
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+package engine
+
+import (
+	"bytes"
+	"encoding/json"
+	"go/ast"
+	"go/printer"
+	"go/token"
+	"os"
+	"path/filepath"
+	"sync"
+
+	"github.com/go-gremlins/gremlins/internal/mutator"
+)
+
+// TokenMutator is a mutator.Mutator of a token.Token.
+//
+// Since the AST is shared among mutants, it is important to avoid that more
+// than one mutation is applied to the same file before writing it. For this
+// reason, TokenMutator contains a cache of locks, one for each file.
+// Every time a mutation is about to being applied, a lock is acquired for
+// the file it is operating on. Once the mutated file is written and the token
+// is put back, the lock is released.
+// Keeping a lock per file instead of a lock per TokenMutator allows to apply
+// mutations on different files in parallel.
+type TokenMutator struct {
+	pkg        string
+	id         string
+	fs         *token.FileSet
+	file       *ast.File
+	tokenNode  *NodeToken
+	workDir    string
+	status     mutator.Status
+	mutantType mutator.Type
+
+	origSnippet    []byte
+	mutatedSnippet []byte
+	testsRun       []string
+}
+
+// NewTokenMutant initialises a TokenMutator.
+func NewTokenMutant(pkg string, set *token.FileSet, file *ast.File, node *NodeToken) *TokenMutator {
+	return &TokenMutator{
+		pkg:       pkg,
+		fs:        set,
+		file:      file,
+		tokenNode: node,
+	}
+}
+
+// ID returns the mutant's stable ID.
+func (m *TokenMutator) ID() string {
+	return m.id
+}
+
+// SetID sets the mutant's stable ID.
+func (m *TokenMutator) SetID(id string) {
+	m.id = id
+}
+
+// Type returns the mutator.Type of the mutant.Mutator.
+func (m *TokenMutator) Type() mutator.Type {
+	return m.mutantType
+}
+
+// SetType sets the mutator.Type of the mutant.Mutator.
+func (m *TokenMutator) SetType(mt mutator.Type) {
+	m.mutantType = mt
+}
+
+// Status returns the mutator.Status of the mutant.Mutator.
+func (m *TokenMutator) Status() mutator.Status {
+	return m.status
+}
+
+// SetStatus sets the mutator.Status of the mutant.Mutator.
+func (m *TokenMutator) SetStatus(s mutator.Status) {
+	m.status = s
+}
+
+// Position returns the token.Position where the TokenMutator resides.
+func (m *TokenMutator) Position() token.Position {
+	return m.fs.Position(m.tokenNode.TokPos)
+}
+
+// Pos returns the token.Pos where the TokenMutator resides.
+func (m *TokenMutator) Pos() token.Pos {
+	return m.tokenNode.TokPos
+}
+
+// Pkg returns the package name to which the mutant belongs.
+func (m *TokenMutator) Pkg() string {
+	return m.pkg
+}
+
+// Apply writes the mutated file into dir and, beside it, the go command
+// overlay file that lays it over the original, and returns the overlay's
+// path. The source file itself is never written, so there is nothing to roll
+// back.
+//
+// The token is mutated and put back under the file's lock, because the AST is
+// shared by every mutant of the file.
+func (m *TokenMutator) Apply(dir string) (string, error) {
+	fileLock(m.Position().Filename).Lock()
+	defer fileLock(m.Position().Filename).Unlock()
+
+	// The go command matches overlay keys against absolute paths.
+	filename, err := filepath.Abs(filepath.Join(m.workDir, m.Position().Filename))
+	if err != nil {
+		return "", err
+	}
+	//nolint:gosec // filename is internally constructed, not user input
+	orig, err := os.ReadFile(filename)
+	if err != nil {
+		return "", err
+	}
+	m.origSnippet = extractSnippet(orig, m.Position().Line, 3)
+
+	payload := m.mutatedFile()
+	m.mutatedSnippet = extractSnippet(payload, m.Position().Line, 3)
+
+	mutated := filepath.Join(dir, filepath.Base(filename))
+	if err := os.WriteFile(mutated, payload, 0o600); err != nil {
+		return "", err
+	}
+
+	return writeOverlay(dir, map[string]string{filename: mutated})
+}
+
+// mutatedFile prints the file with the token mutated, and puts the token back.
+func (m *TokenMutator) mutatedFile() []byte {
+	actual := m.tokenNode.Tok()
+	m.tokenNode.SetTok(tokenMutations[m.Type()][actual])
+	defer m.tokenNode.SetTok(actual)
+
+	// The printer fails only on its writer, and a bytes.Buffer never does.
+	w := &bytes.Buffer{}
+	_ = printer.Fprint(w, m.fs, m.file)
+
+	return w.Bytes()
+}
+
+// writeOverlay writes into dir the go command overlay file that replaces
+// each key of replace with its value, and returns its path.
+func writeOverlay(dir string, replace map[string]string) (string, error) {
+	// A map of strings always marshals.
+	data, _ := json.Marshal(struct{ Replace map[string]string }{replace})
+	overlay := filepath.Join(dir, "overlay.json")
+
+	return overlay, os.WriteFile(overlay, data, 0o600)
+}
+
+var (
+	locks = make(map[string]*sync.Mutex)
+	mutex sync.RWMutex
+)
+
+func fileLock(filename string) *sync.Mutex {
+	lock, ok := cachedLock(filename)
+	if !ok {
+		mutex.Lock()
+		defer mutex.Unlock()
+		lock, ok = locks[filename]
+		if !ok {
+			lock = &sync.Mutex{}
+			locks[filename] = lock
+
+			return lock
+		}
+
+		return lock
+	}
+
+	return lock
+}
+
+func cachedLock(filename string) (*sync.Mutex, bool) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	lock, ok := locks[filename]
+
+	return lock, ok
+}
+
+// SetWorkdir sets the directory holding the source the TokenMutator mutates:
+// its file is read from there, and the overlay Apply writes replaces it there.
+// By default, it is the directory the process runs in.
+func (m *TokenMutator) SetWorkdir(path string) {
+	m.workDir = path
+}
+
+// Workdir returns the directory holding the source the TokenMutator mutates.
+func (m *TokenMutator) Workdir() string {
+	return m.workDir
+}
+
+// OrigSnippet returns the original code snippet around the mutation point.
+func (m *TokenMutator) OrigSnippet() []byte {
+	return m.origSnippet
+}
+
+// TestsRun returns the tests run against the TokenMutator, empty when whole
+// suites ran.
+func (m *TokenMutator) TestsRun() []string {
+	return m.testsRun
+}
+
+// SetTestsRun records the tests run against the TokenMutator.
+func (m *TokenMutator) SetTestsRun(tests []string) {
+	m.testsRun = tests
+}
+
+// MutatedSnippet returns the mutated code snippet around the mutation point.
+func (m *TokenMutator) MutatedSnippet() []byte {
+	return m.mutatedSnippet
+}
+
+// extractSnippet extracts lines around the target line with the given context size.
+func extractSnippet(content []byte, targetLine, contextLines int) []byte {
+	lines := bytes.Split(content, []byte("\n"))
+
+	end := min(targetLine+contextLines, len(lines))
+	start := min(max(targetLine-contextLines-1, 0), end)
+
+	return bytes.Join(lines[start:end], []byte("\n"))
+}

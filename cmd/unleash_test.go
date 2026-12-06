@@ -1,0 +1,728 @@
+/*
+ * Copyright 2022 The Gremlins Authors
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+package cmd
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"go/token"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
+
+	"github.com/go-gremlins/gremlins/internal/configuration"
+	"github.com/go-gremlins/gremlins/internal/coverage"
+	"github.com/go-gremlins/gremlins/internal/engine"
+	"github.com/go-gremlins/gremlins/internal/gomodule"
+	"github.com/go-gremlins/gremlins/internal/log"
+	"github.com/go-gremlins/gremlins/internal/mutator"
+)
+
+func TestUnleash(t *testing.T) {
+	c, err := newUnleashCmd(context.Background())
+	if err != nil {
+		t.Fatal("newUnleashCmd should no fail")
+	}
+	cmd := c.cmd
+
+	if cmd.Name() != "unleash" {
+		t.Errorf("expected 'unleash', got %q", cmd.Name())
+	}
+
+	flags := cmd.Flags()
+
+	testCases := []struct {
+		name      string
+		shorthand string
+		flagType  string
+		defValue  string
+	}{
+		{
+			name:     "arithmetic-base",
+			flagType: "bool",
+			defValue: "true",
+		},
+		{
+			name:     "conditionals-boundary",
+			flagType: "bool",
+			defValue: "true",
+		},
+		{
+			name:     "conditionals_negation",
+			flagType: "bool",
+			defValue: "true",
+		},
+		{
+			name:     "coverage-elapsed",
+			flagType: "string",
+			defValue: "",
+		},
+		{
+			name:     "coverage-profile",
+			flagType: "string",
+			defValue: "",
+		},
+		{
+			name:     "coverpkg",
+			flagType: "string",
+			defValue: "",
+		},
+		{
+			name:     "cross-package",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:      "diff",
+			shorthand: "D",
+			flagType:  "string",
+			defValue:  "",
+		},
+		{
+			name:      "dry-run",
+			shorthand: "d",
+			flagType:  "bool",
+			defValue:  "false",
+		},
+		{
+			name:     "mutant",
+			flagType: "string",
+			defValue: "",
+		},
+		{
+			name:     "increment-decrement",
+			flagType: "bool",
+			defValue: "true",
+		},
+		{
+			name:      "integration",
+			shorthand: "i",
+			flagType:  "bool",
+			defValue:  "false",
+		},
+		{
+			name:     "invert-assignments",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:     "invert-bitwise",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:     "invert-bwassign",
+			flagType: "bool",
+			defValue: "false",
+		},
+
+		{
+			name:     "invert-logical",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:     "invert-loopctrl",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:     "invert-negatives",
+			flagType: "bool",
+			defValue: "true",
+		},
+		{
+			name:     "map-workers",
+			flagType: "int",
+			defValue: "1",
+		},
+		{
+			name:      "output",
+			shorthand: "o",
+			flagType:  "string",
+			defValue:  "",
+		},
+		{
+			name:     "remove-self-assignments",
+			flagType: "bool",
+			defValue: "false",
+		},
+		{
+			name:      "tags",
+			shorthand: "t",
+			flagType:  "string",
+			defValue:  "",
+		},
+		{
+			name:     "test-cpu",
+			flagType: "int",
+			defValue: "0",
+		},
+		{
+			name:     "threshold-efficacy",
+			flagType: "float64",
+			defValue: "0",
+		},
+		{
+			name:     "threshold-mcover",
+			flagType: "float64",
+			defValue: "0",
+		},
+		{
+			name:     "test-memory-limit",
+			flagType: "string",
+			defValue: "",
+		},
+		{
+			name:     "timeout-coefficient",
+			flagType: "int",
+			defValue: "0",
+		},
+		{
+			name:     "timeout-min",
+			flagType: "duration",
+			defValue: "0s",
+		},
+		{
+			name:     "workers",
+			flagType: "int",
+			defValue: "0",
+		},
+	}
+
+	for _, tc := range testCases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			f := flags.Lookup(tc.name)
+			if f == nil {
+				t.Fatalf("expected flag %q to be registered", tc.name)
+			}
+			if tc.shorthand != "" && f.Shorthand != tc.shorthand {
+				t.Errorf("expected %q to have a shorthand %q, got %q", tc.name, tc.shorthand, f.Shorthand)
+			}
+			if f.Value.Type() != tc.flagType {
+				t.Errorf("expected %q to be type %q, got %q", tc.name, f.Value.Type(), f.Value.Type())
+			}
+			if f.DefValue != tc.defValue {
+				t.Errorf("expected %q to have default value %q, got %q", tc.name, tc.defValue, f.DefValue)
+			}
+		})
+	}
+
+	// test for MutantTypes flags
+	for _, mt := range mutator.Types {
+		s := strings.ToLower(mt.String())
+		mtf := flags.Lookup(s)
+		if mtf == nil {
+			t.Errorf("expected to have flag for mutant type: %s", mt)
+
+			continue
+		}
+
+		if mtf.Value.Type() != "bool" {
+			t.Errorf("expected %q to be a %q, got %q", s, "bool", mtf.Value.Type())
+		}
+		wantDef := fmt.Sprintf("%v", configuration.IsDefaultEnabled(mt))
+		if mtf.DefValue != wantDef {
+			t.Errorf("expected %q have default %q, got %q", s, wantDef, mtf.DefValue)
+		}
+	}
+}
+
+func TestUnleashRejectsAMalformedTestMemoryLimit(t *testing.T) {
+	viper.Set(configuration.UnleashTestMemoryLimitKey, "2.5G")
+	defer viper.Reset()
+
+	err := runUnleash(context.Background())(nil, []string{t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "test-memory-limit") {
+		t.Errorf("expected a test-memory-limit error, got %v", err)
+	}
+}
+
+func TestUnleashSaysWhereTheTestMemoryLimitIsNotEnforced(t *testing.T) {
+	viper.Set(configuration.UnleashTestMemoryLimitKey, "1G")
+	defer viper.Reset()
+	out := &bytes.Buffer{}
+	log.Init(out, io.Discard)
+	defer log.Reset()
+
+	// Not a module, so the run stops right after its checks.
+	_ = runUnleash(context.Background())(nil, []string{t.TempDir()})
+
+	said := strings.Count(out.String(), "--test-memory-limit is not enforced")
+	if want := map[bool]int{true: 0, false: 1}[engine.MemoryLimitEnforced]; said != want {
+		t.Errorf("said %d times that the limit is not enforced, want %d:\n%s", said, want, out.String())
+	}
+}
+
+func TestUnleashWarnsOfADiffWithoutFailOn(t *testing.T) {
+	for name, tc := range map[string]struct {
+		diff, failOn string
+		want         int
+	}{
+		"diff_without_fail_on": {diff: "main", want: 1},
+		"diff_with_fail_on":    {diff: "main", failOn: "timed-out"},
+		"no_diff":              {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			viper.Set(configuration.UnleashDiffRef, tc.diff)
+			viper.Set(configuration.UnleashFailOnKey, tc.failOn)
+			defer viper.Reset()
+			out := &bytes.Buffer{}
+			log.Init(out, io.Discard)
+			defer log.Reset()
+
+			// Not a module, so the run stops right after its checks.
+			_ = runUnleash(context.Background())(nil, []string{t.TempDir()})
+
+			if said := strings.Count(out.String(), "--diff without --fail-on"); said != tc.want {
+				t.Errorf("warned %d times, want %d:\n%s", said, tc.want, out.String())
+			}
+		})
+	}
+}
+
+func TestUnleashFlagsPropagateToConfiguration(t *testing.T) {
+	c, err := newUnleashCmd(context.Background())
+	if err != nil {
+		t.Fatal("newUnleashCmd should not fail")
+	}
+	c.cmd.RunE = func(_ *cobra.Command, _ []string) error { return nil }
+	c.cmd.SetArgs([]string{"--threshold-efficacy", "50", "--threshold-mcover", "25", "--workers", "4", "--timeout-min", "90s", "--cross-package", "--test-selection"})
+	if err := c.cmd.Execute(); err != nil {
+		t.Fatal("Execute should not fail")
+	}
+
+	timeoutMin, err := configuration.GetDuration(configuration.UnleashTimeoutMinKey)
+	if err != nil {
+		t.Fatalf("GetDuration should not fail: %v", err)
+	}
+
+	testCases := []struct {
+		got  any
+		want any
+		key  string
+	}{
+		{
+			key:  configuration.UnleashTimeoutMinKey,
+			got:  timeoutMin,
+			want: 90 * time.Second,
+		},
+		{
+			key:  configuration.UnleashThresholdEfficacyKey,
+			got:  configuration.Get[float64](configuration.UnleashThresholdEfficacyKey),
+			want: float64(50),
+		},
+		{
+			key:  configuration.UnleashThresholdMCoverageKey,
+			got:  configuration.Get[float64](configuration.UnleashThresholdMCoverageKey),
+			want: float64(25),
+		},
+		{
+			key:  configuration.UnleashWorkersKey,
+			got:  configuration.Get[int](configuration.UnleashWorkersKey),
+			want: 4,
+		},
+		{
+			key:  configuration.UnleashCrossPackageKey,
+			got:  configuration.Get[bool](configuration.UnleashCrossPackageKey),
+			want: true,
+		},
+		{
+			key:  configuration.UnleashTestSelectionKey,
+			got:  configuration.Get[bool](configuration.UnleashTestSelectionKey),
+			want: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		tc := tc
+		t.Run(tc.key, func(t *testing.T) {
+			if tc.got != tc.want {
+				t.Errorf("expected %q to be %v, got %v", tc.key, tc.want, tc.got)
+			}
+		})
+	}
+
+	viper.Reset()
+}
+
+func TestUnleashRejectsAnUnknownFailOnValue(t *testing.T) {
+	viper.Set(configuration.UnleashFailOnKey, "errored,lived")
+	defer viper.Reset()
+
+	err := runUnleash(context.Background())(nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "fail-on") {
+		t.Errorf("expected a fail-on error, got %v", err)
+	}
+}
+
+func TestUnleashRejectsATimeoutMinWithoutAUnit(t *testing.T) {
+	viper.Set(configuration.UnleashTimeoutMinKey, 30)
+	defer viper.Reset()
+
+	err := runUnleash(context.Background())(nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "timeout-min") {
+		t.Errorf("expected a timeout-min error, got %v", err)
+	}
+}
+
+func TestDependents(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"go.mod":       "module example.com\n\ngo 1.21\n",
+		"root.go":      "package root\n\nimport _ \"example.com/vm\"\n",
+		"vm/vm.go":     "package vm\n",
+		"other/one.go": "package other\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mod := gomodule.GoModule{Name: "example.com", Root: root, CallingDir: "vm"}
+
+	testCases := map[string]struct {
+		settings map[string]any
+		want     []string
+	}{
+		"off by default": {},
+		// The whole module is listed, not only the calling dir: the package
+		// that imports vm lives outside it.
+		"cross-package finds dependents anywhere in the module": {
+			settings: map[string]any{configuration.UnleashCrossPackageKey: true},
+			want:     []string{"example.com"},
+		},
+		// Integration mode runs the whole module for every mutant already.
+		"integration mode has nothing to widen": {
+			settings: map[string]any{
+				configuration.UnleashCrossPackageKey: true,
+				configuration.UnleashIntegrationMode: true,
+			},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tc.settings {
+				viper.Set(k, v)
+			}
+			defer viper.Reset()
+
+			graph, err := dependents(mod)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == nil {
+				if graph != nil {
+					t.Errorf("want no dependency graph, got one")
+				}
+
+				return
+			}
+			if diff := cmp.Diff(tc.want, graph.Dependents("example.com/vm")); diff != "" {
+				t.Errorf("Dependents mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestDependentsFailsOutsideAModule(t *testing.T) {
+	viper.Set(configuration.UnleashCrossPackageKey, true)
+	defer viper.Reset()
+
+	_, err := dependents(gomodule.GoModule{Root: t.TempDir()})
+	if err == nil || !strings.Contains(err.Error(), "dependents") {
+		t.Errorf("want an error about the module's dependents, got %v", err)
+	}
+}
+
+func TestTestSelection(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"go.mod":       "module example.com\n\ngo 1.21\n",
+		"vm/vm.go":     "package vm\n\nfunc Clamp(n int) int {\n\tif n < 0 {\n\t\treturn 0\n\t}\n\n\treturn n\n}\n",
+		"root_test.go": "package root\n\nimport (\n\t\"testing\"\n\n\t\"example.com/vm\"\n)\n\nfunc TestClamp(t *testing.T) {\n\tif vm.Clamp(-1) != 0 {\n\t\tt.Fail()\n\t}\n}\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// BuildTestMap changes into the module root.
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+	mod := gomodule.GoModule{Name: "example.com", Root: root, CallingDir: "."}
+	clamp := token.Position{Filename: "vm/vm.go", Line: 5, Column: 3}
+	given := coverage.Profile{"other.go": {{StartLine: 1, EndLine: 2}}}
+
+	testCases := map[string]struct {
+		settings    map[string]any
+		wantOption  bool
+		wantCovered bool
+	}{
+		"off by default": {},
+		"integration mode has nothing to select": {
+			settings: map[string]any{
+				configuration.UnleashTestSelectionKey: true,
+				configuration.UnleashIntegrationMode:  true,
+			},
+		},
+		// Only the root package's test executes Clamp, so the plain profile
+		// misses it and the map adds it.
+		"widens the profile with what other packages' tests execute": {
+			settings: map[string]any{
+				configuration.UnleashTestSelectionKey: true,
+				configuration.UnleashCrossPackageKey:  true,
+			},
+			wantOption:  true,
+			wantCovered: true,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tc.settings {
+				viper.Set(k, v)
+			}
+			defer viper.Reset()
+
+			c := coverage.New(t.TempDir(), mod, coverage.WithTestMapCacheDir(t.TempDir()))
+			opt, covered, err := testSelection(c, given)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := opt != nil; got != tc.wantOption {
+				t.Errorf("want an executor option %v, got %v", tc.wantOption, got)
+			}
+			if got := covered.IsCovered(clamp); got != tc.wantCovered {
+				t.Errorf("want Clamp covered %v, got %v", tc.wantCovered, got)
+			}
+			if !covered.IsCovered(token.Position{Filename: "other.go", Line: 1}) {
+				t.Error("the given profile must be kept")
+			}
+		})
+	}
+}
+
+func TestTestSelectionFailsOutsideAModule(t *testing.T) {
+	viper.Set(configuration.UnleashTestSelectionKey, true)
+	defer viper.Reset()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := coverage.New(t.TempDir(), gomodule.GoModule{Root: t.TempDir()})
+	// Registered after the temp dirs, so it runs first: Windows cannot remove
+	// the directory a test is still in.
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+	_, _, err = testSelection(c, coverage.Profile{})
+	if err == nil || !strings.Contains(err.Error(), "map tests") {
+		t.Errorf("want an error about mapping tests, got %v", err)
+	}
+}
+
+func TestGuardWorkers(t *testing.T) {
+	testCases := map[string]struct {
+		changed     []string
+		workers     int
+		wantWorkers int
+		wantLog     string
+	}{
+		"tests that leave the module alone keep every worker": {
+			workers:     4,
+			wantWorkers: 4,
+		},
+		// Workers share the module, so tests writing into it could collide.
+		"tests that write into the module get one worker": {
+			changed:     []string{"pkg", filepath.Join("pkg", "golden.txt")},
+			workers:     4,
+			wantWorkers: 1,
+			wantLog:     "the tests wrote into the module (pkg, " + filepath.Join("pkg", "golden.txt") + ")",
+		},
+		// Zero means one worker per CPU.
+		"the default worker count is guarded too": {
+			changed:     []string{"pkg"},
+			wantWorkers: 1,
+			wantLog:     "the tests wrote into the module (pkg)",
+		},
+		"one worker needs no warning": {
+			changed:     []string{"pkg"},
+			workers:     1,
+			wantWorkers: 1,
+		},
+		"a long list is cut short": {
+			changed:     []string{"a", "b", "c", "d", "e"},
+			workers:     2,
+			wantWorkers: 1,
+			wantLog:     "(a, b, c and 2 more)",
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			viper.Set(configuration.UnleashWorkersKey, tc.workers)
+			defer viper.Reset()
+			out := &bytes.Buffer{}
+			log.Init(out, out)
+			defer log.Reset()
+
+			guardWorkers(tc.changed)
+
+			if got := configuration.Get[int](configuration.UnleashWorkersKey); got != tc.wantWorkers {
+				t.Errorf("workers = %d, want %d", got, tc.wantWorkers)
+			}
+			switch {
+			case tc.wantLog == "" && out.Len() > 0:
+				t.Errorf("want no log, got %q", out.String())
+			case !strings.Contains(out.String(), tc.wantLog):
+				t.Errorf("log %q does not contain %q", out.String(), tc.wantLog)
+			}
+		})
+	}
+}
+
+// TestRunTestsTheModulesMutants runs a real module through run: its one
+// mutant is killed, and the source is left as it was.
+func TestRunTestsTheModulesMutants(t *testing.T) {
+	root := t.TempDir()
+	src := "package calc\n\nfunc Add(a, b int) int { return a + b }\n"
+	files := map[string]string{
+		"go.mod":       "module example.com/calc\n\ngo 1.21\n",
+		"calc.go":      src,
+		"calc_test.go": "package calc\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(1, 2) != 3 {\n\t\tt.Fatal(\"Add\")\n\t}\n}\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	viper.Set(configuration.UnleashWorkersKey, 1)
+	viper.Set(configuration.MutantTypeEnabledKey(mutator.ArithmeticBase), true)
+	defer viper.Reset()
+	mod, err := gomodule.Init(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	results, err := run(context.Background(), mod, t.TempDir(), mutantSelection{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []mutator.Status
+	for _, m := range results.Mutants {
+		got = append(got, m.Status())
+	}
+	if diff := cmp.Diff([]mutator.Status{mutator.Killed}, got); diff != "" {
+		t.Errorf("statuses mismatch (-want +got):\n%s", diff)
+	}
+	//nolint:gosec // test code reading the module it wrote
+	if b, err := os.ReadFile(filepath.Join(root, "calc.go")); err != nil || string(b) != src {
+		t.Errorf("the source changed: %q, %v", b, err)
+	}
+}
+
+func TestUnleashTakesSeveralTargets(t *testing.T) {
+	c, err := newUnleashCmd(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{nil, {"./a"}, {"./a", "./b", "./c/..."}} {
+		if err := c.cmd.Args(c.cmd, args); err != nil {
+			t.Errorf("Args(%q): %v", args, err)
+		}
+	}
+}
+
+func TestUnleashRejectsTargetsInDifferentModules(t *testing.T) {
+	one, other := t.TempDir(), t.TempDir()
+	for _, dir := range []string{one, other} {
+		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := runUnleash(context.Background())(nil, []string{one, other})
+	if err == nil || !strings.Contains(err.Error(), "not in module") {
+		t.Errorf("expected a module error, got %v", err)
+	}
+}
+
+// flagOnlyKeys are bound to a flag on purpose without a config file key.
+var flagOnlyKeys = []string{configuration.UnleashMutantKey}
+
+// A setting that has a flag must be accepted in a config file too, unless it
+// is one of flagOnlyKeys.
+func TestUnleashFlagKeysAreKnownToConfigFiles(t *testing.T) {
+	defer viper.Reset()
+	if _, err := newUnleashCmd(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newRootCmd(context.Background(), "1.0.0"); err != nil {
+		t.Fatal(err)
+	}
+	file := viper.New()
+	for _, k := range viper.AllKeys() {
+		if !slices.Contains(flagOnlyKeys, k) {
+			file.Set(k, "x")
+		}
+	}
+	path := filepath.Join(t.TempDir(), ".gremlins.yaml")
+	if err := file.WriteConfigAs(path); err != nil {
+		t.Fatal(err)
+	}
+	viper.Reset()
+
+	if err := configuration.Init([]string{path}); err != nil {
+		t.Errorf("a config file setting every flag's key is refused: %v", err)
+	}
+}
+
+func TestUnleashFailsAnInterruptedRun(t *testing.T) {
+	mod := t.TempDir()
+	if err := os.WriteFile(filepath.Join(mod, "go.mod"), []byte("module example.com\n\ngo 1.21\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(mod)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := runUnleash(ctx)(nil, []string{mod})
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("expected a cancelled run to fail with context.Canceled, got %v", err)
+	}
+}

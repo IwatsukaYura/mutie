@@ -1,0 +1,163 @@
+# Install
+
+Gremlins can be installed via pre-compiled binaries or from source.
+
+## Pre compiled binaries
+
+### :material-linux: Linux
+
+We don't have public repositories yet. To install, you have to download the package appropriate to your architecture/OS
+and install it "manually".
+
+=== ":material-debian: deb"
+
+    Download a `.deb` file appropriate for your ARCH from
+    the [release page](https://github.com/go-gremlins/gremlins/releases/latest), then install with:
+
+    ```sh
+    dpkg -i gremlins_{{ release.full_version }}_linux_amd64.deb
+    ```
+
+=== ":material-redhat: rpm"
+
+    Download a `.rpm` file appropriate for your ARCH from
+    the [release page](https://github.com/go-gremlins/gremlins/releases/latest), then install with:
+
+    ```sh
+    rpm -i gremlins_{{ release.full_version }}_linux_amd64.rpm
+    ```
+
+=== ":material-linux: apk"
+
+    Download an `.apk` file appropriate for your ARCH from the
+    [release page](https://github.com/go-gremlins/gremlins/releases/latest),
+    then install with:
+
+    ```sh
+    apk add --allow-untrusted \
+      gremlins_{{ release.full_version }}_linux_amd64.apk
+    ```
+
+    The package isn't signed, hence `--allow-untrusted`.
+
+=== ":material-arch: Arch Linux"
+
+    Download a `.pkg.tar.zst` file appropriate for your ARCH from the
+    [release page](https://github.com/go-gremlins/gremlins/releases/latest),
+    then install with:
+
+    ```sh
+    pacman -U gremlins_{{ release.full_version }}_linux_amd64.pkg.tar.zst
+    ```
+
+### :material-apple: MacOS
+
+On macOS, you can use [Homebrew](https://brew.sh/). As of now, Gremlins uses only an Homebrew _tap_.
+
+To install, you have to first _tap_ Gremlins' repository:
+
+```sh
+brew tap go-gremlins/tap #(1)
+```
+
+1. Doing this, your tap will refer directly to the Gremlins' _tap formula_ on GitHub. You can delete the _tap_ by
+   "untapping" it:
+   ```sh
+   brew untap go-gremlins/tap
+   ```
+
+Then you can install it:
+
+```sh
+brew install gremlins
+```
+
+### :material-microsoft-windows: Windows
+
+=== ":material-microsoft-windows: winget"
+
+    Install with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+    ```sh
+    winget install GoGremlins.Gremlins
+    ```
+
+=== ":material-bucket: Scoop"
+
+    Install with [Scoop](https://scoop.sh/) from the Gremlins bucket:
+
+    ```sh
+    scoop bucket add go-gremlins https://github.com/go-gremlins/scoop-bucket
+    scoop install gremlins
+    ```
+
+=== ":material-folder-zip: zip"
+
+    Download the zip archive for your architecture from
+    the [release page](https://github.com/go-gremlins/gremlins/releases/latest),
+    extract it and copy the `.exe` file somewhere in your execution `PATH`.
+
+### :material-tools: mise
+
+With [mise](https://mise.jdx.dev/), you can install Gremlins straight from the
+release page:
+
+```sh
+mise use github:go-gremlins/gremlins@{{ release.full_version }}
+```
+
+### :material-docker: Docker
+
+You can also run Gremlins using the official Docker image:
+
+```shell
+docker run --rm -v $(pwd):/app -w /app gogremlins/gremlins gremlins unleash .
+```
+
+### :material-bash: Manual install
+
+Alternatively, you can download the binary for your OS/ARCH, _untar_ it.
+
+For example, on GNU/Linux it could be:
+
+```shell
+tar -xvf gremlins_{{ release.full_version }}_linux_amd64.tar.gz
+```
+
+then copy it somewhere in `PATH`:
+
+```shell
+sudo cp gremlins_{{ release.full_version }}_linux_amd64/gremlins /usr/bin
+```
+
+## From source
+
+### :fontawesome-brands-golang: Go install
+
+Gremlins can be installed with the Go install command. Only the [Go compiler](https://go.dev) is needed.
+
+```sh
+go install github.com/go-gremlins/gremlins/cmd/gremlins@v{{ release.full_version }}
+```
+
+### :material-ninja: Ninja style
+
+To build Gremlins you need the [Go compiler](https://go.dev), `make` and [golangci-lint](https://golangci-lint.run) for
+linting. You can clone download the source tarball from
+the [release page](https://github.com/go-gremlins/gremlins/releases/latest), then:
+
+```sh
+tar -xvf gremlins-{{ release.full_version }}.tar.gz
+```
+
+Ad then:
+
+```sh
+cd gremlins-{{ release.full_version }}
+```
+
+```sh
+make
+```
+
+At this point, you can move the generated binary executable to a location of your choice.

@@ -41,3 +41,8 @@ jobs:
           go-version-file: 'go.mod'
       - name: Run tests with coverage
         run: make cover
+      # Alone, so the timeouts it compares are not skewed by other suites.
+      - name: Compare schemata with go test per mutant
+        run: go test -race -run '^TestSchemataMatchesGoTestPerMutant$' ./internal/engine
+        env:
+          MUTIE_TEST_PARITY: "1"

@@ -23,6 +23,7 @@ ${BIN}/${BINARY_NAME}:
 .PHONY: test
 test:
 	${GO_TEST} -race ./...
+	MUTIE_TEST_PARITY=1 ${GO_TEST} -race -run '^TestSchemataMatchesGoTestPerMutant$$' ./internal/engine
 
 .PHONY: cover
 cover: ${COVER_OUT}

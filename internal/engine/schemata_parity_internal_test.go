@@ -342,12 +342,15 @@ func testParityMutants(dealer *MutantExecutorDealer, muts []*TokenMutator) {
 // with a go test run each and once through schemata, and requires the same
 // verdict, tests run and snippets for each.
 func TestSchemataMatchesGoTestPerMutant(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds and runs a module's tests for every mutant")
+	// It runs go test for every mutant twice and takes minutes. Run alone, it
+	// keeps the timeouts it compares honest; run beside other suites, or as
+	// the test of a mutant in mutie's own mutation run, it only slows them.
+	if os.Getenv("MUTIE_TEST_PARITY") == "" {
+		t.Skip("set MUTIE_TEST_PARITY=1 to run; it builds and runs a module's tests for every mutant")
 	}
 	dir := writeParityModule(t)
 	mod := gomodule.GoModule{Name: "example.com/calc", Root: dir, CallingDir: "."}
-	configuration.Set(configuration.UnleashTimeoutCoefficientKey, 20)
+	configuration.Set(configuration.UnleashTimeoutCoefficientKey, 60)
 	log.Init(os.Stdout, os.Stderr)
 	defer log.Reset()
 	defer configuration.Reset()

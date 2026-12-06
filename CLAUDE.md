@@ -204,6 +204,6 @@ internal/
 - Go 1.27+ required
 - Comprehensive linter configuration (`.golangci.yml`) with 30+
   enabled rules
-- Test coverage tracked (Codecov integration)
+- Test coverage measured in CI (`make cover`)
 - All commits must pass: lint, tests, build
 - Mutation testing runs on itself (`.mutie.yaml` configured)

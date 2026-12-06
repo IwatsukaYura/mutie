@@ -42,7 +42,11 @@ jobs:
       - name: Run tests with coverage
         run: make cover
       # Alone, so the timeouts it compares are not skewed by other suites.
+      # Not on Windows: there a go test run per mutant spends most of its
+      # timeout building, so the go test side times out where schemata,
+      # which builds beforehand, does not.
       - name: Compare schemata with go test per mutant
+        if: runner.os != 'Windows'
         run: go test -race -run '^TestSchemataMatchesGoTestPerMutant$' ./internal/engine
         env:
           MUTIE_TEST_PARITY: "1"

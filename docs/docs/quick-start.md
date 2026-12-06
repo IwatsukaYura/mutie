@@ -3,15 +3,15 @@
 To execute a mutation test run, from the root of a Go module execute:
 
 ```sh
-$ gremlins unleash #(1)
+$ mutie unleash #(1)
 ```
 
 1. If `unleash` is too long to type for you, you can use `run` or `r` which will do the same.
 
-Gremlins only tests mutations of parts of the code already covered by test cases. If a mutant is not covered, why bother
-testing? You already know it will not be caught. In any case, Gremlins will report which mutations aren't covered.
+Mutie only tests mutations of parts of the code already covered by test cases. If a mutant is not covered, why bother
+testing? You already know it will not be caught. In any case, Mutie will report which mutations aren't covered.
 
-Gremlins will report each mutation as:
+Mutie will report each mutation as:
 
 - `RUNNABLE`: In _dry-run_ mode, a mutation that can be tested.
 - `NOT COVERED`: A mutation not covered by tests; it will not be tested.

@@ -1,6 +1,6 @@
 # Configuration
 
-Gremlins can be configured via (in order of precedence):
+Mutie can be configured via (in order of precedence):
 
 1. command flags
 2. environment variables
@@ -13,17 +13,17 @@ command documentation to learn how to use them.
 
 ## Configuration files
 
-Gremlins can be configured with a configuration file.
+Mutie can be configured with a configuration file.
 
 ### Location
 
 The configuration file can be placed in (in order of precedence)
 
-1. `./.gremlins.yaml` (the current directory)
+1. `./.mutie.yaml` (the current directory)
 2. The module root
-3. `/etc/gremlins/.gremlins.yaml`
-4. `$XDG_CONFIG_HOME/gremlins/.gremlins.yaml`
-5. `$HOME/.gremlins.yaml`
+3. `/etc/mutie/.mutie.yaml`
+4. `$XDG_CONFIG_HOME/mutie/.mutie.yaml`
+5. `$HOME/.mutie.yaml`
 
 [//]: # (@formatter:off)
 !!! hint
@@ -36,14 +36,14 @@ The configuration file can be placed in (in order of precedence)
 The config file can be overridden with the `--config` flag.
 
 ```shell
-gremlins unleash --config=myConfig.yaml
+mutie unleash --config=myConfig.yaml
 ```
 
 ### Reference
 
 Here is a complete configuration file with all the properties set to their
 defaults. A key that is not in it, such as a misspelled one, is an error:
-Gremlins names every unknown key and, when a known key is close, suggests it.
+Mutie names every unknown key and, when a known key is close, suggests it.
 A config file that is not valid YAML is an error too.
 
 ```yaml
@@ -101,7 +101,7 @@ mutants:
 
 ```
 
-1. By default `0`, which means that Gremlins will use the system CPUs number.
+1. By default `0`, which means that Mutie will use the system CPUs number.
 2. By default `0`, which means that no test process CPU will be enforced.
 3. By default `0`, which means a default coefficient of `5` will be enforced.
 4. By default `0s`, which means no floor. A value needs a unit, such as `30s`.
@@ -126,8 +126,8 @@ For further information check the specific command documentation.
 
 ## Environment variables
 
-Gremlins can be configured via environment variables as well. You can construct the variable name referring to the
-configuration file format. They start with `GREMLINS_`, and each dot and dash becomes an underscore.
+Mutie can be configured via environment variables as well. You can construct the variable name referring to the
+configuration file format. They start with `MUTIE_`, and each dot and dash becomes an underscore.
 
 For example:
 
@@ -140,5 +140,5 @@ mutants:
 Can be set with:
 
 ```shell
-export GREMLINS_MUTANTS_ARITHMETIC_BASE=true
+export MUTIE_MUTANTS_ARITHMETIC_BASE=true
 ```

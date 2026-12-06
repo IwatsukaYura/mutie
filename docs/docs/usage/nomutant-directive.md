@@ -35,7 +35,7 @@ return a + b //nomutant:arithmetic-base a is always 0 here, see #42
 The colon form is what keeps the directive intact under `gofmt`. Since Go
 1.19, `gofmt` rewrites a doc comment such as `//nomutant` to `// nomutant`,
 but leaves `//word:word` directives alone. A bare `//nomutant` or a spaced
-`// nomutant` suppresses nothing; Gremlins logs a warning with its position
+`// nomutant` suppresses nothing; Mutie logs a warning with its position
 and asks you to write `//nomutant:all` instead.
 
 ## Scopes
@@ -87,7 +87,7 @@ func myFunc() {
 
 The directive must sit directly above the code it applies to. One followed
 by a blank line, by another comment, or by a closing brace applies to
-nothing; Gremlins logs a warning with its position. A directive may follow
+nothing; Mutie logs a warning with its position. A directive may follow
 a doc comment, which is where `gofmt` moves it:
 
 ```go

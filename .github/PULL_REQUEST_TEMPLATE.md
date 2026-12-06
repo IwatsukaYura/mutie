@@ -8,7 +8,7 @@ If it fixes a bug or resolves a feature request, be sure to link to that issue.
 ## Types of changes
 
 <!--
-What types of changes does your code introduce to Gremlins?
+What types of changes does your code introduce to Mutie?
 Put an 'x' in the boxes that apply.
 -->
 
@@ -25,7 +25,7 @@ them, don't hesitate to ask. We're here to help! This is simply a reminder of wh
 merging your code. 
 -->
 
-- [ ] I have read the [CONTRIBUTING](https://github.com/go-gremlins/gremlins/docs/CONTRIBUTING.md) doc
+- [ ] I have read the [CONTRIBUTING](https://github.com/IwatsukaYura/mutie/docs/CONTRIBUTING.md) doc
 - [ ] Lint and unit tests pass locally with my changes (`make all`)
 - [ ] I have added tests that prove my fix is effective or that my feature works
 - [ ] I have added necessary documentation (if appropriate)

@@ -1,33 +1,69 @@
-<p align="center" style="text-align: center">
-  <img alt="Gremlins mascotte" src="docs/docs/assets/images/gremlins_mascotte.png" />
-  <h1 align="center" style="text-align: center">Gremlins</h1>
-  <p align="center" style="text-align: center">A mutation testing tool for Go</p>
-</p>
+<h1 align="center">Mutie</h1>
+<p align="center">A fast mutation testing tool for Go</p>
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/go-gremlins/gremlins/ci.yml?logo=github)](https://github.com/go-gremlins/gremlins/actions/workflows/ci.yml)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/go-gremlins/gremlins/gremlins.yml?label=gremlins&logo=github)](https://github.com/go-gremlins/gremlins/actions/workflows/gremlins.yml)
-[![Maintainability](https://qlty.sh/gh/go-gremlins/projects/gremlins/maintainability.svg)](https://qlty.sh/gh/go-gremlins/projects/gremlins)
-[![DeepSource](https://deepsource.io/gh/go-gremlins/gremlins.svg/?label=active+issues&token=posNnh5FHpZG9DhM23YH7h6d)](https://deepsource.io/gh/go-gremlins/gremlins/?ref=repository-badge)
-[![Codacy grade](https://img.shields.io/codacy/grade/744b4ac720c34518b7578204cfc61997?logo=codacy)](https://www.codacy.com/gh/go-gremlins/gremlins/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=go-gremlins/gremlins&amp;utm_campaign=Badge_Grade)
-[![Codecov](https://img.shields.io/codecov/c/github/go-gremlins/gremlins?logo=codecov)](https://codecov.io/gh/go-gremlins/gremlins)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fgo-gremlins%2Fgremlins.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fgo-gremlins%2Fgremlins?ref=badge_shield)
+[![CI](https://img.shields.io/github/actions/workflow/status/IwatsukaYura/mutie/ci.yml?logo=github)](https://github.com/IwatsukaYura/mutie/actions/workflows/ci.yml)
 
-Gremlins is a mutation testing tool for Go. It has been made to work well on _smallish_ Go modules, for example
-_microservices_, on which it helps validate the tests, aids the TDD process and can be used as a CI quality gate.
-As of now, Gremlins doesn't work very well on very big Go modules, mainly because a run can take hours to complete.
+Mutie is a mutation testing tool for Go. It helps validate the tests, aids the TDD process and can be used as a CI
+quality gate.
 
-![](docs/docs/assets/images/gremlins-term.webp)
+Mutie is a fork of [Gremlins](https://github.com/go-gremlins/gremlins). It keeps Gremlins' verdicts and configuration
+model, and makes runs faster with _mutant schemata_.
 
-## Gremlins version
+## Why Mutie
 
-Gremlins is still in its 0.x.x release, which, as per SemVer, doesn't guarantee backward compatibility. What this
-means for Gremlins is that configuration flags and/or configuration files can change among minor releases. This may
-be important if you use Gremlins in automated builds, for example in _continuous integration_ pipelines.
+A classic run builds and tests the module once per mutant. Mutie compiles all the mutants of a package into a single
+test binary and picks the active one at run time, so each package is built once, not once per mutant.
 
-Also, while in 0.x.x releases, only the current minor release will be maintained; if we are in v0.2.0, no patch
-releases will be provided for the v0.1.0 line.
-Once Gremlins will reach it's 1.x.x release, it will start to be backward compatible, and we'll decide how many
-releases to maintain at the same time (ex. up to two minors before, as Go itself does).
+The verdicts stay the ones `go test` gives:
+
+- mutants run with the same timeout, flags and environment `go test` uses;
+- line directives keep panics and `runtime.Caller` pointing at the original source;
+- mutants that do not compile or fail `go vet` are reported `NOT VIABLE` up front;
+- any mutant the schema cannot hold falls back to a `go test -overlay` run of its own.
+
+A test runs every mutant of a fixture module both ways and requires identical verdicts.
+
+### Benchmark
+
+Wall-clock time of a full run against Gremlins at the commit Mutie forked from (10 workers, same machine):
+
+| Module      | Mode             | Gremlins | Mutie  | Speedup   |
+|-------------|------------------|---------:|-------:|----------:|
+| go-humanize | default          |   69.4 s |  6.8 s | **10.2×** |
+| go-humanize | --test-selection |   71.5 s |  7.4 s |      9.6× |
+| go-cmp      | default          |  279.9 s | 43.7 s |      6.4× |
+| pkg/errors  | default          |    6.7 s |  1.3 s |      5.1× |
+| gjson       | --test-selection |  444.9 s | 242.1 s |     1.8× |
+| decimal     | --test-selection |  317.6 s | 188.2 s |     1.7× |
+
+Modules with many mutants that never end (`TIMED OUT`) gain less: each of them still has to run until the timeout.
+
+## Quick start
+
+Install with Go:
+
+```shell
+go install github.com/IwatsukaYura/mutie/cmd/mutie@latest
+```
+
+or download the binary for your OS/ARCH from the [release page](https://github.com/IwatsukaYura/mutie/releases/latest).
+Then, from the root of a Go module:
+
+```shell
+mutie unleash
+```
+
+Mutie reports each mutation as:
+
+- `RUNNABLE`: In _dry-run_ mode, a mutation that can be tested.
+- `NOT COVERED`: A mutation not covered by tests; it will not be tested.
+- `KILLED`: The mutation has been caught by the test suite.
+- `LIVED`: The mutation hasn't been caught by the test suite.
+- `TIMED OUT`: The tests timed out while testing the mutation.
+- `NOT VIABLE`: The mutation makes the build fail.
+
+Configuration lives in `.mutie.yaml`; environment variables use the `MUTIE_` prefix. See the
+[documentation](https://iwatsukayura.github.io/mutie) for every option.
 
 ## What is Mutation Testing
 
@@ -35,48 +71,16 @@ Code coverage is unreliable as a measure of test quality. It is too easy to have
 don't test anything at all.
 
 _Mutation testing_ works by mutating the code exercised by the tests and verifying if the mutation is caught by
-the test suite. Imagine _gremlins_ going into your code and messing around: will your test suit catch their damage?
+the test suite. Here is a nice [intro to mutation testing](https://pedrorijo.com/blog/intro-mutation/).
 
-Here is a nice [intro to mutation testing](https://pedrorijo.com/blog/intro-mutation/).
+## Version
 
-## How to use Gremlins
+Mutie is in its 0.x.x releases: as per SemVer, configuration flags and files can change between minor releases.
 
-Please refer to the [documentation](https://gremlins.dev) for instructions on how to obtain, configure and use Gremlins.
+## Acknowledgements
 
-### Quick start
-
-This is just to get you started, do not forget to check the complete [documentation](https://gremlins.dev).
-
-Download the pre-built binary for your OS/ARCH from
-the [release page](https://github.com/go-gremlins/gremlins/releases/latest)
-and put it somewhere in the `PATH`, then:
-
-```shell
-gremlins unleash
-```
-
-Gremlins will report each mutation as:
-
-- `RUNNABLE`: In _dry-run_ mode, a mutation that can be tested.
-- `NOT COVERED`: A mutation not covered by tests; it will not be tested.
-- `KILLED`: The mutation has been caught by the test suite.
-- `LIVED`: The mutation hasn't been caught by the test suite.
-- `TIMED OUT`: The tests timed out while testing the mutation: the mutation actually made the tests fail, but not
-  explicitly.
-- `NOT VIABLE`: The mutation makes the build fail.
-
-## What inspired Gremlins
-
-Mutation testing exists since the early days of computer science, so loads of papers and articles do exists. Gremlins is
-inspired from those.
-
-Among the existing mutation testing tools, Gremlins is inspired especially by [PITest](https://pitest.org/).
-
-### Other Mutation Testing tools for Go
-
-There is not much around, except from:
-
-- [go-mutesting](https://github.com/avito-tech/go-mutesting#list-of-mutators)
+Mutie is built on [Gremlins](https://github.com/go-gremlins/gremlins) by k3rn31 and the Gremlins contributors, which is
+itself inspired by [PITest](https://pitest.org/).
 
 ## Contributing
 
@@ -84,6 +88,6 @@ See [contributing](docs/CONTRIBUTING.md).
 
 ## License
 
-Gremlins is licensed under the [Apache 2.0 License](LICENSE).
-The Gremlins documentation is licensed
+Mutie is licensed under the [Apache 2.0 License](LICENSE), as is Gremlins, from which it is derived.
+The documentation, derived from the Gremlins documentation, is licensed
 under [CC BY-SA 4.0](http://creativecommons.org/licenses/by-sa/4.0/?ref=chooser-v1).

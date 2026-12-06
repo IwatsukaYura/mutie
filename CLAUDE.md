@@ -3,7 +3,7 @@ working with code in this repository.
 
 ## Project Overview
 
-Gremlins is a mutation testing tool for Go that validates test
+Mutie is a mutation testing tool for Go that validates test
 effectiveness by introducing mutations to source code and verifying if
 tests catch them. It works best on small to medium-sized Go modules
 (microservices).
@@ -14,7 +14,7 @@ tests catch them. It works best on small to medium-sized Go modules
 
 ```bash
 # Build the binary
-make build                    # Creates dist/bin/gremlins
+make build                    # Creates dist/bin/mutie
 
 # Run all tests with race detector
 make test                     # go test -race ./...
@@ -42,17 +42,17 @@ make goimports
 make fieldalignment
 ```
 
-### Running Gremlins
+### Running Mutie
 
 ```bash
 # Basic mutation testing
-gremlins unleash              # Or: gremlins run, gremlins r
+mutie unleash              # Or: mutie run, mutie r
 
 # Dry-run mode (find mutations without testing)
-gremlins unleash --dry-run    # Or: -d
+mutie unleash --dry-run    # Or: -d
 
 # Configuration file
-# Uses .gremlins.yaml in project root
+# Uses .mutie.yaml in project root
 ```
 
 ### Development Workflow
@@ -108,6 +108,18 @@ make clean
 - Runs `go test -overlay` in the module itself; each worker writes its
   mutant into a temporary directory of its own
 
+**Mutant schemata (`internal/engine/schemata*.go`)**
+
+- `Prepare` compiles every mutant of a package into one test binary;
+  `MUTIE_SCHEMATA_MUTANT` selects the active mutant at run time
+- Function bodies are copied per mutant behind a `switch`, with line
+  directives so positions match the original source
+- Mutants that fail type-checking or `go vet` are `NotViable`; those
+  the schema cannot hold fall back to the `go test -overlay` path
+- Verdicts must match `go test`:
+  `TestSchemataMatchesGoTestPerMutant` checks this per mutant
+- Disabled with `unleash.schemata: false`
+
 **Report (`internal/report/`)**
 
 - Formats and outputs mutation testing results
@@ -116,7 +128,7 @@ make clean
 
 **Configuration (`internal/configuration/`)**
 
-- Manages settings via flags, config file (.gremlins.yaml), and
+- Manages settings via flags, config file (.mutie.yaml), and
   environment
 - Uses Viper for configuration handling
 - Controls which mutation types are enabled
@@ -194,4 +206,4 @@ internal/
   enabled rules
 - Test coverage tracked (Codecov integration)
 - All commits must pass: lint, tests, build
-- Mutation testing runs on itself (`.gremlins.yaml` configured)
+- Mutation testing runs on itself (`.mutie.yaml` configured)

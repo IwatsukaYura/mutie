@@ -1,19 +1,19 @@
 ---
-title: The gremlins command
+title: The mutie command
 ---
 
-# Gremlins
+# Mutie
 
-The `gremlins` command works with command and flags. Think of commands as verbs and flags as adjectives.
+The `mutie` command works with command and flags. Think of commands as verbs and flags as adjectives.
 
 ```shell
-gremlins <command> [flags]
+mutie <command> [flags]
 ```
 
 If you type
 
 ```shell
-gremlins
+mutie
 ```
 
 a short usage summary will be printed.
@@ -21,7 +21,7 @@ a short usage summary will be printed.
 At any time, you can get further help writing
 
 ```shell
-gremlins help <command>
+mutie help <command>
 ```
 
 ## Global flags
@@ -35,20 +35,20 @@ Global flags are not command specific.
 Overrides the configuration file.
 
 ```shell
-gremlins <command> --config=config.yml
+mutie <command> --config=config.yml
 ```
 
 ### Silent
 
 :material-flag:`--silent`/`-s` · :material-sign-direction: Default: false
 
-Makes Gremlins work in _silent mode_, which means only errors will be reported on STDOUT. This is useful in CI runs
+Makes Mutie work in _silent mode_, which means only errors will be reported on STDOUT. This is useful in CI runs
 when you don't want to clutter the log, but just read the results from a file or check the exit error code in
 combination with a threshold configuration.
 
 !!! warning
-    Note that Gremlins will be completely silent if there aren't errors, it doesn't mean it is unresponsive.
+    Note that Mutie will be completely silent if there aren't errors, it doesn't mean it is unresponsive.
 
 ```shell
-gremlins <command> --silent
+mutie <command> --silent
 ```

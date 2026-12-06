@@ -1,31 +1,31 @@
 # Unleash
 
-The main command used in Gremlins is `unleash`, that _unleashes_ the _gremlins_ and starts a mutation test of your code.
+The main command used in Mutie is `unleash`, that _unleashes_ the _mutie_ and starts a mutation test of your code.
 If `unleash` is too long to type for you, you can use its aliases `run` and `r`.
 
 To execute a mutation testing run just type
 
 ```shell
-gremlins unleash
+mutie unleash
 ```
 
 To test only some packages, name them. Each path covers its directory and everything below it, and several paths
 share one run: one coverage run, one test map and one report for all of them. The paths must be in the same module.
 
 ```shell
-gremlins unleash ./internal/engine ./cmd/...
+mutie unleash ./internal/engine ./cmd/...
 ```
 
 If the module build requires tags
 
 ```shell
-gremlins unleash --tags "tag1,tag2"
+mutie unleash --tags "tag1,tag2"
 ```
 
-Gremlins mutates only the files the `go` command compiles with these tags on the current `GOOS` and `GOARCH`. A file
+Mutie mutates only the files the `go` command compiles with these tags on the current `GOOS` and `GOARCH`. A file
 whose `//go:build` line is false there, or whose name ends in another platform's `_GOOS` or `_GOARCH` suffix (such as
 `proc_windows.go` on Linux), is left out of the run: no test run there can reach its code, so its mutants would
-only count as not covered. To test such a file, run Gremlins where it is built, or with the tag that builds it.
+only count as not covered. To test such a file, run Mutie where it is built, or with the tag that builds it.
 
 ## Exit codes
 
@@ -34,7 +34,7 @@ Every exit code `unleash` uses. Scripts and agents can rely on them: a code keep
 | Code | Meaning                                                                                                                  |
 |------|--------------------------------------------------------------------------------------------------------------------------|
 | 0    | The run passed, or no mutant was in scope (the report says nothing was tested); with `--mutant`, every mutant was KILLED |
-| 1    | Gremlins could not run (see below)                                                                                       |
+| 1    | Mutie could not run (see below)                                                                                       |
 | 10   | Test efficacy is below `--threshold-efficacy`                                                                            |
 | 11   | Mutator coverage is below `--threshold-mcover`                                                                           |
 | 12   | A mutant ended in a status listed in `--fail-on`                                                                         |
@@ -48,7 +48,7 @@ Every exit code `unleash` uses. Scripts and agents can rely on them: a code keep
 | 20   | `--diff` changed Go files, but none of them is a file the run walked; the files are listed                               |
 | 130  | The run was interrupted by SIGINT or SIGTERM before it finished                                                          |
 
-Gremlins could not run (1): an invalid flag or configuration, no Go module, a coverage run that failed, or a
+Mutie could not run (1): an invalid flag or configuration, no Go module, a coverage run that failed, or a
 `--mutant` ID that matches no mutant or several.
 
 Code 19 is returned whatever `--fail-on` says, and before a threshold failure.
@@ -68,7 +68,7 @@ Every mutant has an ID, printed after it in the console and written as `id` in t
 
 It is made of the file, relative to the module root; the enclosing function (`Type.Method` for a method, the
 declared name for a package-level `var`, `const` or `type`); the mutant type; and `#n`, counting the mutants of that
-type in that function in source order. The ID stays the same across runs, whatever directory Gremlins is run from,
+type in that function in source order. The ID stays the same across runs, whatever directory Mutie is run from,
 and across edits outside the function, including ones that move its lines. It changes when the file is renamed or
 moved, when the function or its receiver type is renamed, or when a mutant of the same type is added or removed
 earlier in the same function.
@@ -84,7 +84,7 @@ earlier in the same function.
 Enables/disables the [ARITHMETIC BASE](../../mutations/arithmetic_base.md) mutant type.
 
 ```shell
-gremlins unleash --arithmetic-base=false
+mutie unleash --arithmetic-base=false
 ```
 
 ### Conditionals-boundary
@@ -94,7 +94,7 @@ gremlins unleash --arithmetic-base=false
 Enables/disables the [CONDITIONALS BOUNDARY](../../mutations/conditionals_boundary.md) mutant type.
 
 ```shell
-gremlins unleash --conditionals_boundary=false
+mutie unleash --conditionals_boundary=false
 ```
 
 ### Conditionals negation
@@ -104,7 +104,7 @@ gremlins unleash --conditionals_boundary=false
 Enables/disables the [CONDITIONALS NEGATION](../../mutations/conditionals_negation.md) mutant type.
 
 ```shell
-gremlins unleash --conditionals_negation=false
+mutie unleash --conditionals_negation=false
 ```
 
 ### Cover packages
@@ -115,7 +115,7 @@ Apply coverage analysis in each test to packages matching the patterns.
 The default is for each test to analyze only the package being tested.
 
 ```shell
-gremlins unleash --coverpkg "./internal/...,./pkg/..."
+mutie unleash --coverpkg "./internal/...,./pkg/..."
 ```
 
 ### Coverage profile
@@ -124,14 +124,14 @@ gremlins unleash --coverpkg "./internal/...,./pkg/..."
 
 Reuses a pre-computed Go coverage profile instead of gathering coverage.
 
-Gremlins normally starts by running the whole test suite to find out which code
+Mutie normally starts by running the whole test suite to find out which code
 is covered, since there is no point mutating code no test exercises. A caller
 that has just run that suite itself — a CI pipeline with its own coverage gate,
 for instance — is paying for it twice, and on a large suite the coverage run can
 cost more than the mutation testing that follows it.
 
 The coverage run is also the baseline check: if the unmutated tests fail, the
-run stops. Reusing a profile skips that run, so Gremlins checks the profile
+run stops. Reusing a profile skips that run, so Mutie checks the profile
 instead:
 
 - A profile saved by [`--coverage-profile-out`](#coverage-profile-out) carries a
@@ -144,11 +144,11 @@ instead:
   passed, so the summary says `Baseline: not verified` and the JSON output has
   `"baseline_verified": false`.
 
-Requires `--coverage-elapsed`, unless Gremlins saved the profile.
+Requires `--coverage-elapsed`, unless Mutie saved the profile.
 
 ```shell
 go test ./... -coverprofile coverage.out -count=1
-gremlins unleash --coverage-profile coverage.out --coverage-elapsed 2m42s
+mutie unleash --coverage-profile coverage.out --coverage-elapsed 2m42s
 ```
 
 ### Coverage profile out
@@ -156,14 +156,14 @@ gremlins unleash --coverage-profile coverage.out --coverage-elapsed 2m42s
 :material-flag: `--coverage-profile-out` · :material-sign-direction: Default: empty
 
 Saves the coverage profile of a green coverage run at this path, with a
-fingerprint next to it (`<path>.gremlins.json`) that records the tree, the
+fingerprint next to it (`<path>.mutie.json`) that records the tree, the
 settings and the run's duration. A later run passes the same path to
 `--coverage-profile` to skip the coverage run with a verified baseline. A run
 whose tests fail saves nothing.
 
 ```shell
-gremlins unleash --coverage-profile-out coverage.out ./internal/engine
-gremlins unleash --coverage-profile coverage.out ./internal/engine
+mutie unleash --coverage-profile-out coverage.out ./internal/engine
+mutie unleash --coverage-profile coverage.out ./internal/engine
 ```
 
 ### Coverage elapsed
@@ -172,7 +172,7 @@ gremlins unleash --coverage-profile coverage.out ./internal/engine
 
 How long the test run that produced `--coverage-profile` took.
 
-Gremlins derives the per-mutant timeout from the duration of the coverage run
+Mutie derives the per-mutant timeout from the duration of the coverage run
 (see [Timeout coefficient](#timeout-coefficient)), which it cannot measure when
 it did not perform that run. Supplying a duration far below the real one makes
 mutants that the tests do in fact kill get reported as `TIMED OUT` instead.
@@ -180,7 +180,7 @@ mutants that the tests do in fact kill get reported as `TIMED OUT` instead.
 The value is any Go duration string.
 
 ```shell
-gremlins unleash --coverage-profile coverage.out --coverage-elapsed 90s
+mutie unleash --coverage-profile coverage.out --coverage-elapsed 90s
 ```
 
 ### Cross package
@@ -191,7 +191,7 @@ By default a mutant is tested only by the tests of its own package. A test in an
 that exercises the mutated code never runs, so a mutant your suite does catch can be reported
 as `LIVED`.
 
-With this flag Gremlins also runs the tests of every package in the module that **depends on**
+With this flag Mutie also runs the tests of every package in the module that **depends on**
 the mutated one, through its code or through its tests, in the same `go test` invocation. The
 dependents come from a single `go list`, so no extra coverage run is needed.
 
@@ -200,7 +200,7 @@ for every mutant. It has no effect in [integration mode](#integration-mode), whi
 the whole module.
 
 ```shell
-gremlins unleash --cross-package
+mutie unleash --cross-package
 ```
 
 [//]: # (@formatter:off)
@@ -221,13 +221,13 @@ If a file path matches a regular expression, it is skipped from execution and th
 The default is to skip only test files.
 
 ```shell
-gremlins unleash --exclude-files "_(gen|wrap).go"
+mutie unleash --exclude-files "_(gen|wrap).go"
 ```
 
 You can provide a few rules. File is skipped if matches any regexp.
 
 ```shell
-gremlins unleash -E "_(gen|wrap).go$" -E "^(generate|wrap)/" -E "internal/super_old/"
+mutie unleash -E "_(gen|wrap).go$" -E "^(generate|wrap)/" -E "internal/super_old/"
 ```
 
 ### Diff
@@ -241,24 +241,24 @@ If nothing changed against the reference, no mutant is tested: the run says so a
 
 If the diff changes Go files but none of them is a file the run walks, for example because the paths do not meet,
 the run lists them and exits with code 20. Without `--fail-on`, a `--diff` run can pass while its changed mutants
-time out or error, so Gremlins warns about it.
+time out or error, so Mutie warns about it.
 
 #### Branch merge base
 
 ```shell
-gremlins unleash --diff "origin/main"
+mutie unleash --diff "origin/main"
 ```
 
 #### Commit
 
 ```shell
-gremlins unleash --diff "b62af323"
+mutie unleash --diff "b62af323"
 ```
 
 #### PR
 
 ```shell
-gremlins unleash --diff "origin/$GITHUB_BASE_REF"
+mutie unleash --diff "origin/$GITHUB_BASE_REF"
 ```
 
 Use `actions/checkout@v4` with `fetch-depth: 0` to fetch all history.
@@ -270,7 +270,7 @@ Use `actions/checkout@v4` with `fetch-depth: 0` to fetch all history.
 Just performs the analysis but not the mutation testing.
 
 ```shell
-gremlins unleash --dry-run
+mutie unleash --dry-run
 ```
 
 ### Statuses output
@@ -278,7 +278,7 @@ gremlins unleash --dry-run
 :material-flag: `--output-statuses`/`-S` · :material-sign-direction: Default: empty - show all
 
 Filters stdout to print only statuses from flag. Useful to filter important findings in big project output.
-Alternative to `gremlins r | grep LIVED` configured from file.
+Alternative to `mutie r | grep LIVED` configured from file.
 
 Flag do not change json file and stats report content.
 
@@ -287,7 +287,7 @@ Flag do not change json file and stats report content.
 #### Show only `LIVED` and `NOT COVERED`
 
 ```shell
-gremlins unleash --output-statuses "lc"
+mutie unleash --output-statuses "lc"
 ```
 
 Output
@@ -300,7 +300,7 @@ Output
 #### Filter out out `SKIPPED`, `KILLED`.
 
 ```shell
-gremlins unleash --S lctv
+mutie unleash --S lctv
 ```
 
 Output
@@ -339,7 +339,7 @@ This flag works in combination with `--output-statuses`: a mutant that is hidden
 ##### Show diff for survived mutants
 
 ```shell
-gremlins unleash --output-diff-statuses l
+mutie unleash --output-diff-statuses l
 ```
 
 Output
@@ -353,7 +353,7 @@ Output
 ##### Show diff for both lived and killed mutants
 
 ```shell
-gremlins unleash --output-diff-statuses lk
+mutie unleash --output-diff-statuses lk
 ```
 
 ### Filter letters
@@ -373,7 +373,7 @@ mutants the tests never judged. A threshold failure (exit code 10 or 11) is
 reported first.
 
 ```shell
-gremlins unleash --fail-on=timed-out,errored
+mutie unleash --fail-on=timed-out,errored
 ```
 
 ### Increment decrement
@@ -383,18 +383,18 @@ gremlins unleash --fail-on=timed-out,errored
 Enables/disables the [INCREMENT DECREMENT](../../mutations/increment_decrement.md) mutant type.
 
 ```shell
-gremlins unleash --increment-decrement=false
+mutie unleash --increment-decrement=false
 ```
 
 ### Integration mode
 
 :material-flag:`--integration`/`-i` · :material-sign-direction: Default: false
 
-In _normal mode_, Gremlins executes only the tests of the packages where the mutant is found.
+In _normal mode_, Mutie executes only the tests of the packages where the mutant is found.
 This is done to optimize the performance, running less test cases for each mutation.
 
 The drawback of this approach lies in the fact that if a mutation in a package influences the tests
-of another package, this is not caught by Gremlins. In general, this is an acceptable drawback
+of another package, this is not caught by Mutie. In general, this is an acceptable drawback
 because packages should rely on their own tests, not on the tests of other packages.
 
 Nonetheless, there may be cases where you may want to run all the test suite for each mutation, for
@@ -403,7 +403,7 @@ However, you should be aware that integration mode is generally much slower, and
 slightly different results depending on your test suite.
 
 ```shell
-gremlins unleash --integration
+mutie unleash --integration
 ```
 
 ### Invert assignments
@@ -413,7 +413,7 @@ gremlins unleash --integration
 Enables/disables the [INVERT ASSIGNMENTS](../../mutations/invert_assignments.md) mutant type.
 
 ```shell
-gremlins unleash --invert-assignments
+mutie unleash --invert-assignments
 ```
 
 ### Invert bitwise
@@ -423,7 +423,7 @@ gremlins unleash --invert-assignments
 Enables/disables the [INVERT BITWISE](../../mutations/invert_bitwise.md) mutant type.
 
 ```shell
-gremlins unleash --invert-bitwise
+mutie unleash --invert-bitwise
 ```
 
 ### Invert bitwise assignments
@@ -433,7 +433,7 @@ gremlins unleash --invert-bitwise
 Enables/disables the [INVERT BWASSIGN](../../mutations/invert_bitwise_assignments.md) mutant type.
 
 ```shell
-gremlins unleash --invert-bwassign
+mutie unleash --invert-bwassign
 ```
 
 ### Invert logical operators
@@ -443,7 +443,7 @@ gremlins unleash --invert-bwassign
 Enables/disables the [INVERT LOGICAL](../../mutations/invert_logical.md) mutant type.
 
 ```shell
-gremlins unleash --invert_logical
+mutie unleash --invert_logical
 ```
 
 ### Invert loop control
@@ -453,7 +453,7 @@ gremlins unleash --invert_logical
 Enables/disables the [INVERT LOOP](../../mutations/invert_loop.md) mutant type.
 
 ```shell
-gremlins unleash --invert-loopctrl
+mutie unleash --invert-loopctrl
 ```
 
 ### Invert negatives
@@ -463,7 +463,7 @@ gremlins unleash --invert-loopctrl
 Enables/disables the [INVERT NEGATIVES](../../mutations/invert_negatives.md) mutant type.
 
 ```shell
-gremlins unleash --invert_negatives=false
+mutie unleash --invert_negatives=false
 ```
 
 ### Mutant
@@ -483,20 +483,20 @@ mutant is KILLED, and otherwise names the most urgent status among them (13 to 1
 
 Thresholds and `--fail-on` do not apply. An ID that matches no mutant, or a prefix that matches several, is an error
 that names the candidates, so a stale ID never passes by testing nothing. IDs change when the code they name changes
-(see [Mutant IDs](#mutant-ids)), so rerun Gremlins to list the current ones.
+(see [Mutant IDs](#mutant-ids)), so rerun Mutie to list the current ones.
 
 ```shell
-gremlins unleash --mutant 'internal/cli/cli.go:parseArgs:CONDITIONALS_BOUNDARY#2,internal/cli/cli.go:parseArgs:CONDITIONALS_NEGATION#1'
+mutie unleash --mutant 'internal/cli/cli.go:parseArgs:CONDITIONALS_BOUNDARY#2,internal/cli/cli.go:parseArgs:CONDITIONALS_NEGATION#1'
 ```
 
 ### Output
 
 :material-flag: `--output`/`-o` · :material-sign-direction: Default: empty
 
-When set, Gremlins will write the give output file with machine readable results.
+When set, Mutie will write the give output file with machine readable results.
 
 ```shell
-gremlins unleash --output=output.json
+mutie unleash --output=output.json
 ```
 
 The output file in JSON format and has the following structure:
@@ -505,7 +505,7 @@ The output file in JSON format and has the following structure:
 
 ```json
 {
-  "go_module": "github.com/go-gremlins/gremlins",
+  "go_module": "github.com/IwatsukaYura/mutie",
   "test_efficacy": 82.00,
   //(1)
   "mutations_coverage": 80.00,
@@ -557,7 +557,7 @@ The output file in JSON format and has the following structure:
 Enables/disables the [REMOVE_SELF ASSIGNMENTS](../../mutations/remove_self_assignments.md) mutant type.
 
 ```shell
-gremlins unleash --remove-self-assignments
+mutie unleash --remove-self-assignments
 ```
 
 ### Tags
@@ -567,7 +567,7 @@ gremlins unleash --remove-self-assignments
 Sets the `go` command build tags.
 
 ```shell
-gremlins unleash --tags "tag1,tag2"
+mutie unleash --tags "tag1,tag2"
 ```
 
 ### Test CPU
@@ -579,10 +579,10 @@ gremlins unleash --tags "tag1,tag2"
     To understand better the use of these flag, check [workers](workers.md)
 [//]: # (@formatter:on)
 
-This flag overrides the number of CPUs the Go test tool will utilize. By default, Gremlins doesn't set this value.
+This flag overrides the number of CPUs the Go test tool will utilize. By default, Mutie doesn't set this value.
 
 ```shell
-gremlins unleash --test-cpu=1
+mutie unleash --test-cpu=1
 ```
 
 ### Test memory limit
@@ -593,20 +593,20 @@ A cap on the memory each mutant's test run may use. A mutant can turn a loop
 into one that never ends and allocates on every pass, and with a worker per
 CPU a few of those can exhaust the machine before the timeout ends them.
 
-While a run is going, Gremlins measures the resident memory (RSS) of its whole
+While a run is going, Mutie measures the resident memory (RSS) of its whole
 process group, which is `go test`, the compiler and linker it starts, and the
-test binary, a few times a second. Once that is over the limit, Gremlins ends
+test binary, a few times a second. Once that is over the limit, Mutie ends
 the group, logs the position, the limit and what it measured, and reports the
 mutant as `ERRORED`: the run reached no verdict, so it counts toward neither
 test efficacy nor mutator coverage.
 
 The value is a number of bytes with an optional `M` (MiB) or `G` (GiB)
 suffix, such as `2G` or `2500M`. Empty or `0` means no limit. A malformed
-value stops the run before it starts. Gremlins itself and the coverage run
+value stops the run before it starts. Mutie itself and the coverage run
 are not capped.
 
 ```shell
-gremlins unleash --test-memory-limit=2G
+mutie unleash --test-memory-limit=2G
 ```
 
 Leave room for the toolchain: the `go` command and the linker count toward the
@@ -620,7 +620,7 @@ On Windows the flag is accepted and not enforced, and the run says so once.
 
 :material-flag: `--test-selection` · :material-sign-direction: Default: `false`
 
-By default a mutant is tested by every test of its package. With this flag Gremlins runs only the
+By default a mutant is tested by every test of its package. With this flag Mutie runs only the
 tests that execute the mutated line, in one `go test` with a `-run` pattern. When a mutant
 survives, the report names the tests that ran against it:
 
@@ -629,15 +629,15 @@ survives, the report names the tests that ran against it:
          not caught by: example.com/vm.TestSize, example.com/vm.TestClamp
 ```
 
-Go's coverage profile does not record which test executed a block, so Gremlins builds a map
+Go's coverage profile does not record which test executed a block, so Mutie builds a map
 first: it compiles each package's test binary once and runs each test on its own with coverage.
-The map is cached under `gremlins/testmap` in your user cache directory, one file per package
+The map is cached under `mutie/testmap` in your user cache directory, one file per package
 of each module checkout, so a run scoped to one package keeps the rest of the map. A package is
 re-mapped only when its test binary's build ID changes. On an unchanged tree the map costs one
 compile per package and no test runs.
 
 ```shell
-gremlins unleash --test-selection
+mutie unleash --test-selection
 ```
 
 The two flags compose:
@@ -664,32 +664,32 @@ be anywhere; without it, only the scanned packages are mapped.
 
 :material-flag: `--threshold-efficacy` · :material-sign-direction: Default: 0
 
-When set, it makes Gremlins exit with an error (code 10) if the _test efficacy_
+When set, it makes Mutie exit with an error (code 10) if the _test efficacy_
 is below the threshold. The threshold is satisfied when the actual efficacy is
 greater than or equal to the configured value (so `--threshold-efficacy 100`
 is met when every reached mutant is killed). By default it is zero, which
-means Gremlins never exits with an error.
+means Mutie never exits with an error.
 
 The _test efficacy_ is calculated as `KILLED / (KILLED + LIVED)` and assesses how effective are the tests.
 
 ```shell
-gremlins unleash --threshold-efficacy 80
+mutie unleash --threshold-efficacy 80
 ```
 
 ### Threshold mutant coverage
 
 :material-flag: `--threshold-mcover` · :material-sign-direction: Default: 0
 
-When set, it makes Gremlins exit with an error (code 11) if the
+When set, it makes Mutie exit with an error (code 11) if the
 _mutant coverage_ is below the threshold. The threshold is satisfied when the
 actual coverage is greater than or equal to the configured value. By default
-it is zero, which means Gremlins never exits with an error.
+it is zero, which means Mutie never exits with an error.
 
 The _mutant coverage_ is calculated as `(KILLED + LIVED) / (KILLED + LIVED + NOT_COVERED)` and assesses how many mutants
 are covered by tests.
 
 ```shell
-gremlins unleash --threshold-mcover 80
+mutie unleash --threshold-mcover 80
 ```
 
 ### Timeout coefficient
@@ -702,20 +702,20 @@ Default: `0` (uses default value of `5`)
     To understand better the use of these flag, check [workers](workers.md)
 [//]: # (@formatter:on)
 
-Gremlins determines the timeout for each Go test run by multiplying by a
+Mutie determines the timeout for each Go test run by multiplying by a
 coefficient the time it took to perform the coverage run. The default
 coefficient is `5`, which can be overridden with this flag (`0` means use
 the default).
 
 To ensure reasonable timeouts even when the coverage run is very fast,
-Gremlins enforces a minimum base timeout of 1 second before applying the
+Mutie enforces a minimum base timeout of 1 second before applying the
 coefficient. For example:
 
 - Coverage run takes 500ms → timeout = max(500ms, 1s) × 5 = 5 seconds
 - Coverage run takes 2s → timeout = 2s × 5 = 10 seconds
 
 ```shell
-gremlins unleash --timeout-coefficient=10
+mutie unleash --timeout-coefficient=10
 ```
 
 ### Timeout min
@@ -726,11 +726,11 @@ A floor under each mutant's timeout:
 `timeout = max(coverage time × coefficient, timeout-min)`. Use it when a fast
 suite gives a bound too tight for mutants that hit slower failure paths.
 
-The value needs a unit, such as `30s` or `2m`. Gremlins rejects a bare number
+The value needs a unit, such as `30s` or `2m`. Mutie rejects a bare number
 like `30`, and `0` (the default) means no floor.
 
 ```shell
-gremlins unleash --timeout-min=30s
+mutie unleash --timeout-min=30s
 ```
 
 [//]: # (@formatter:off)
@@ -758,14 +758,14 @@ gremlins unleash --timeout-min=30s
     To understand better the use of these flag, check [workers](workers.md)
 [//]: # (@formatter:on)
 
-Gremlins runs in parallel mode, which means that more than one test at a time will be performed, based on the number of
+Mutie runs in parallel mode, which means that more than one test at a time will be performed, based on the number of
 CPU cores available.
 
-By default, Gremlins will use all the available CPU cores of, and , in _integration mode_, it will use half of the
+By default, Mutie will use all the available CPU cores of, and , in _integration mode_, it will use half of the
 available CPU cores.
 
 The `--workers` flag allows to override the number of CPUs to use (`0` means use the default).
 
 ```shell
-gremlins unleash --workers=4
+mutie unleash --workers=4
 ```

@@ -423,12 +423,18 @@ func parseTestVetFlags(out []byte) ([]string, error) {
 
 			continue
 		}
-		fields := strings.Fields(line)
+		fields, err := splitCmdLine(line)
+		if err != nil {
+			// Not a command line, but text such as the body of a file
+			// go test writes; a vet command always splits.
+			continue
+		}
 		if len(fields) < 2 || !tested[fields[len(fields)-1]] {
 			continue
 		}
 		for i, f := range fields {
-			base := filepath.Base(f)
+			// go test -n prints the vet path of the OS it runs on.
+			base := f[strings.LastIndexAny(f, `/\`)+1:]
 			if base != goVet && base != goVet+".exe" {
 				continue
 			}
@@ -445,6 +451,45 @@ func parseTestVetFlags(out []byte) ([]string, error) {
 	}
 
 	return nil, errors.New("go test -n printed no vet command for a package under test")
+}
+
+// splitCmdLine splits a command line go test -n printed into its arguments.
+// The go command quotes, Go-style, every argument that holds a space or a
+// character strconv.Quote escapes, such as the backslashes of Windows paths.
+func splitCmdLine(line string) ([]string, error) {
+	var fields []string
+	for i := 0; i < len(line); {
+		switch line[i] {
+		case ' ', '\t':
+			i++
+		case '"':
+			end := i + 1
+			for end < len(line) && line[end] != '"' {
+				if line[end] == '\\' {
+					end++
+				}
+				end++
+			}
+			if end >= len(line) {
+				return nil, fmt.Errorf("unterminated quoted argument in %q", line)
+			}
+			arg, err := strconv.Unquote(line[i : end+1])
+			if err != nil {
+				return nil, fmt.Errorf("malformed quoted argument in %q: %w", line, err)
+			}
+			fields = append(fields, arg)
+			i = end + 1
+		default:
+			end := strings.IndexAny(line[i:], " \t")
+			if end < 0 {
+				end = len(line) - i
+			}
+			fields = append(fields, line[i:i+end])
+			i += end
+		}
+	}
+
+	return fields, nil
 }
 
 func (p *schemataPreparer) tagArgs() []string {

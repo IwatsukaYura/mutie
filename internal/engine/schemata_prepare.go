@@ -458,35 +458,36 @@ func parseTestVetFlags(out []byte) ([]string, error) {
 // character strconv.Quote escapes, such as the backslashes of Windows paths.
 func splitCmdLine(line string) ([]string, error) {
 	var fields []string
-	for i := 0; i < len(line); {
-		switch line[i] {
-		case ' ', '\t':
-			i++
-		case '"':
-			end := i + 1
-			for end < len(line) && line[end] != '"' {
-				if line[end] == '\\' {
-					end++
-				}
+	// Each turn cuts what it read off the rest of the line, so no mutant
+	// of this loop can append to fields without end.
+	for rest := strings.TrimLeft(line, " \t"); rest != ""; rest = strings.TrimLeft(rest, " \t") {
+		if rest[0] != '"' {
+			end := strings.IndexAny(rest, " \t")
+			if end < 0 { //nomutant:conditionals-boundary the argument starts with a character that is no separator
+				end = len(rest)
+			}
+			fields = append(fields, rest[:end])
+			rest = rest[end:]
+
+			continue
+		}
+		end := 1
+		for end < len(rest) && rest[end] != '"' {
+			if rest[end] == '\\' {
 				end++
 			}
-			if end >= len(line) {
-				return nil, fmt.Errorf("unterminated quoted argument in %q", line)
-			}
-			arg, err := strconv.Unquote(line[i : end+1])
-			if err != nil {
-				return nil, fmt.Errorf("malformed quoted argument in %q: %w", line, err)
-			}
-			fields = append(fields, arg)
-			i = end + 1
-		default:
-			end := strings.IndexAny(line[i:], " \t")
-			if end < 0 {
-				end = len(line) - i
-			}
-			fields = append(fields, line[i:i+end])
-			i += end
+			end++
 		}
+		if end >= len(rest) {
+			return nil, fmt.Errorf("unterminated quoted argument in %q", line)
+		}
+		quoted := rest[:end+1]
+		arg, err := strconv.Unquote(quoted)
+		if err != nil {
+			return nil, fmt.Errorf("malformed quoted argument in %q: %w", line, err)
+		}
+		fields = append(fields, arg)
+		rest = rest[len(quoted):]
 	}
 
 	return fields, nil

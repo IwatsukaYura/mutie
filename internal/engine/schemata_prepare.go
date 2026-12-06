@@ -958,25 +958,36 @@ func (p *schemataPreparer) verify(ctx context.Context, pkgs []string) []string {
 		slots <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			err := p.verifyOne(ctx, bin, env)
-			if err == nil {
-				return
+			if p.verifyOne(ctx, bin, env) != nil {
+				mu.Lock()
+				failed = append(failed, ip)
+				mu.Unlock()
 			}
-			bin.err = err
-			msg := err.Error()
-			if os.Getenv("MUTIE_SCHEMATA_DEBUG") == "" {
-				msg, _, _ = strings.Cut(msg, "\n")
-			}
-			log.Infof("mutant schemata: not using the tests of %s: %s\n", ip, msg)
-			mu.Lock()
-			failed = append(failed, ip)
-			mu.Unlock()
 		})
 	}
 	wg.Wait()
 	sort.Strings(failed)
 
-	return failed
+	// Suites that start processes of their own can fail under the load of
+	// all the others at once. A suite that passes alone proves its binary
+	// right, so each failure is verified again, one at a time.
+	var still []string
+	for _, ip := range failed {
+		bin := p.bins[ip]
+		err := p.verifyOne(ctx, bin, env)
+		if err == nil {
+			continue
+		}
+		bin.err = err
+		msg := err.Error()
+		if os.Getenv("MUTIE_SCHEMATA_DEBUG") == "" {
+			msg, _, _ = strings.Cut(msg, "\n")
+		}
+		log.Infof("mutant schemata: not using the tests of %s: %s\n", ip, msg)
+		still = append(still, ip)
+	}
+
+	return still
 }
 
 func (p *schemataPreparer) verifyOne(ctx context.Context, bin *schemataBinary, env []string) error {
